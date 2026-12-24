@@ -3,6 +3,10 @@ use tokenizers::{Encoding, Tokenizer};
 use wasm_bindgen::prelude::*;
 use web_sys::{console, js_sys};
 
+fn to_js_error(error: tokenizers::Error) -> JsError {
+    JsError::new(&error.to_string())
+}
+
 #[wasm_bindgen]
 pub struct SDTokenizer {
     tokenizer: Tokenizer,
@@ -11,22 +15,17 @@ pub struct SDTokenizer {
 #[wasm_bindgen]
 impl SDTokenizer {
     #[wasm_bindgen(constructor)]
-    pub fn from_buffer(json: &[u8]) -> SDTokenizer {
-        SDTokenizer {
-            tokenizer: Tokenizer::from_bytes(json)
-                .map_err(|e| console::error_1(&format!("Error: {:?}", e).into()))
-                .unwrap(),
-        }
+    pub fn from_buffer(json: &[u8]) -> Result<SDTokenizer, JsError> {
+        let tokenizer = Tokenizer::from_bytes(json).map_err(to_js_error)?;
+        Ok(SDTokenizer { tokenizer })
     }
 
-    pub fn encode(&self, text: &str, add_special_tokens: bool) -> EncodingWasm {
-        EncodingWasm {
-            encoding: self
-                .tokenizer
-                .encode(text, add_special_tokens)
-                .map_err(|e| console::error_1(&format!("Error: {:?}", e).into()))
-                .unwrap(),
-        }
+    pub fn encode(&self, text: &str, add_special_tokens: bool) -> Result<EncodingWasm, JsError> {
+        let encoding = self
+            .tokenizer
+            .encode(text, add_special_tokens)
+            .map_err(to_js_error)?;
+        Ok(EncodingWasm { encoding })
     }
 
     pub fn end_of_word_suffix(&self) -> ModelWasm {
@@ -180,7 +179,7 @@ mod wasm_tests {
         }"#
         .as_bytes();
 
-        SDTokenizer::from_buffer(json)
+        SDTokenizer::from_buffer(json).ok().unwrap()
     }
 
     #[wasm_bindgen_test]
@@ -191,7 +190,7 @@ mod wasm_tests {
     #[wasm_bindgen_test]
     fn test_wasm_encoding() {
         let tokenizer = create_wasm_test_tokenizer();
-        let encoding = tokenizer.encode("hello", false);
+        let encoding = tokenizer.encode("hello", false).ok().unwrap();
 
         let ids = encoding.get_ids();
         let tokens = encoding.get_tokens();
@@ -203,8 +202,8 @@ mod wasm_tests {
     #[wasm_bindgen_test]
     fn test_wasm_encoding_with_special_tokens() {
         let tokenizer = create_wasm_test_tokenizer();
-        let encoding_without = tokenizer.encode("hello", false);
-        let encoding_with = tokenizer.encode("hello", true);
+        let encoding_without = tokenizer.encode("hello", false).ok().unwrap();
+        let encoding_with = tokenizer.encode("hello", true).ok().unwrap();
 
         // Both should work without error - just verify they return arrays
         assert!(js_sys::Array::is_array(&encoding_without.get_tokens()));
@@ -226,7 +225,7 @@ mod wasm_tests {
     #[wasm_bindgen_test]
     fn test_wasm_js_types() {
         let tokenizer = create_wasm_test_tokenizer();
-        let encoding = tokenizer.encode("test", false);
+        let encoding = tokenizer.encode("test", false).ok().unwrap();
 
         let ids = encoding.get_ids();
         let tokens = encoding.get_tokens();
