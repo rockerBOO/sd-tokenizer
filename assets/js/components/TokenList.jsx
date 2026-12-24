@@ -1,5 +1,6 @@
 import { Fragment, memo } from "react";
 import { splitByLimit } from "../align";
+import { limitLabel } from "../labels";
 
 function Token({ piece, index }) {
 	const { text, blank, tokens } = piece;
@@ -45,9 +46,7 @@ export const TokenList = memo(function TokenList({
 					// biome-ignore lint/suspicious/noArrayIndexKey: segments are positions in the prompt
 					<Fragment key={i}>
 						{i > 0 && (
-							<span className="limit">
-								{max * i} tokens, {segment.over ? "cut off here" : "new chunk"}
-							</span>
+							<span className="limit">{limitLabel(max * i, segment.over)}</span>
 						)}
 						{segment.over ? <s>{drawn}</s> : drawn}
 					</Fragment>

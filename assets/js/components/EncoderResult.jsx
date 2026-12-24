@@ -1,11 +1,5 @@
+import { countLabel, isCutOff } from "../labels";
 import { TokenList } from "./TokenList";
-
-function countText(count, { max, chunk }) {
-	if (!max) return count === 1 ? "1 token" : `${count} tokens`;
-	if (chunk && count > max)
-		return `${count} tokens in ${Math.ceil(count / max)} chunks of ${max}`;
-	return `${count} of ${max} tokens`;
-}
 
 function loadingText(bytes, mb) {
 	if (!bytes) return "Loading";
@@ -25,15 +19,14 @@ export function EncoderResult({
 	const { max, chunk, template } = encoder;
 	const ready = state.status === "ready";
 	const count = ready ? state.ids.length : 0;
-	const cutOff = max && !chunk && count > max;
 
 	return (
 		<section className="encoder">
 			<header>
 				<h2>{tokenizer.name}</h2>
 				{ready && (
-					<span className={cutOff ? "count over" : "count"}>
-						{countText(count, encoder)}
+					<span className={isCutOff(count, encoder) ? "count over" : "count"}>
+						{countLabel(count, encoder)}
 					</span>
 				)}
 			</header>

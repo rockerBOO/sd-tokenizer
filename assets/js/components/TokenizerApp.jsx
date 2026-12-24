@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import TokenizerWorker from "@/worker?worker";
 import { findModel, TOKENIZERS } from "../catalog";
 import { createClient } from "../client";
+import { downloadImage } from "../image";
 import { parseRepo } from "../repo";
 import { readSaved, save } from "../storage";
 import { EncoderResult } from "./EncoderResult";
@@ -44,6 +45,7 @@ export default function TokenizerApp() {
 	const [settledPrompt, setSettledPrompt] = useState("");
 	const [attempt, setAttempt] = useState(0);
 	const [states, setStates] = useState({});
+	const [imageFailed, setImageFailed] = useState(false);
 	const client = useRef(null);
 
 	useEffect(() => {
@@ -95,6 +97,30 @@ export default function TokenizerApp() {
 	};
 
 	const blank = prompt.trim() === "";
+	const current = model.encoders.map((encoder) => ({
+		encoder,
+		state: states[encoder.tokenizer],
+	}));
+	const done = current.filter(
+		({ state }) => state?.status === "ready" && state.prompt === prompt,
+	);
+	const failed = current.filter(({ state }) => state?.status === "error");
+	const canDownload =
+		!blank && done.length > 0 && done.length + failed.length === current.length;
+
+	const saveImage = () => {
+		setImageFailed(false);
+		downloadImage({
+			title: model.name,
+			sections: done.map(({ encoder, state }) => ({
+				name: tokenizerFor(encoder.tokenizer).name,
+				encoder,
+				prompt: state.prompt,
+				pieces: state.pieces,
+				count: state.ids.length,
+			})),
+		}).catch(() => setImageFailed(true));
+	};
 
 	return (
 		<>
@@ -123,7 +149,15 @@ export default function TokenizerApp() {
 						<button type="button" onClick={() => setPrompt(EXAMPLE)}>
 							Show example
 						</button>
+						<button type="button" disabled={!canDownload} onClick={saveImage}>
+							Download image
+						</button>
 					</div>
+					{imageFailed && (
+						<p role="alert" className="error">
+							Your browser couldn’t make the image.
+						</p>
+					)}
 					<div data-testid="results">
 						{model.encoders.map((encoder) => {
 							const key = encoder.tokenizer;

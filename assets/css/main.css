@@ -74,6 +74,12 @@ button:hover {
 	background-color: #0d4b45;
 }
 
+button:disabled {
+	background-color: var(--line-color);
+	color: var(--muted-color);
+	cursor: default;
+}
+
 :focus-visible {
 	outline: 2px solid var(--accent-color);
 	outline-offset: 2px;
@@ -236,6 +242,7 @@ body > article {
 
 .controls {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.75rem;
 	margin: 0.5rem 0;
 }

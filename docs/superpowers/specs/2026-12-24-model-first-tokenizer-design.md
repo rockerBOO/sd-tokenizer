@@ -87,3 +87,12 @@ and the check would block new or small repos.
 Keep React, the web worker and the existing cache. Move text alignment into its own module
 with tests (accents, emoji, newlines, T5 spaces, limits). Remove the unused duplicate
 components after checking nothing imports them. Delete `prototypes/` when the page ships.
+
+## Follow-up: download an image
+
+Requested while building. "Download image" beside Show example saves a PNG to share: model
+name, then each tokenizer's name, count and tokens, with the limit marked as on the page and
+the site address in small text. It is drawn in the browser, so the prompt still isn't sent
+anywhere. The button is off until every tokenizer has finished with the current prompt;
+tokenizers that failed are left out. Very long prompts get a lower-resolution image so they
+stay within browser canvas limits.

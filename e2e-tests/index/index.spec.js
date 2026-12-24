@@ -237,3 +237,36 @@ test("the notes list every model with its tokenizer and limit", async ({ page })
 	await expect(row("FLUX.1")).toContainText("CLIP");
 	await expect(row("FLUX.1")).toContainText("511");
 });
+
+test("downloads an image of the tokens", async ({ page }) => {
+	await page.goto("/");
+	const button = page.getByRole("button", { name: "Download image" });
+	await expect(button).toBeDisabled();
+	await model(page, "FLUX.1").click();
+	await prompt(page).fill("a dog");
+	await expect(button).toBeEnabled();
+	const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+	expect(download.suggestedFilename()).toBe("tokens-flux-1.png");
+	const png = readFileSync(await download.path());
+	expect(png.subarray(1, 4).toString()).toBe("PNG");
+	expect(png.readUInt32BE(16)).toBe(2400);
+});
+
+test("the image can't be downloaded while a tokenizer is still loading", async ({ page }) => {
+	let release;
+	const held = new Promise((resolve) => {
+		release = resolve;
+	});
+	await page.route("https://huggingface.co/google-t5/**", async (route) => {
+		await held;
+		await route.fulfill({ body: tiny });
+	});
+	await page.goto("/");
+	await model(page, "FLUX.1").click();
+	await prompt(page).fill("a dog");
+	await expect(results(page)).toContainText("2 of 75 tokens");
+	const button = page.getByRole("button", { name: "Download image" });
+	await expect(button).toBeDisabled();
+	release();
+	await expect(button).toBeEnabled();
+});
