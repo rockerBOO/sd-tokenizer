@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Informs you about how your prompt/words gets turned into tokens, privately in your browser. For Diffusion models like Stable Diffusion, Flux, Pixart"
+      content="See how image and video models split your prompt into tokens, and whether it fits their limit."
     />
 
     <link
@@ -47,8 +47,10 @@
         </p>
         <h4>Token highlighting</h4>
         <p>
-          Tokens have alternating background colors to represent how the words
-          can be broken up as tokens.
+          Tokens have alternating background colors to show where one ends and the
+          next begins. A small number after a character means it takes that many
+          tokens. Hover over a token to see how the tokenizer spells it, and its
+          id.
         </p>
         <h4>How do we get the tokens?</h4>
         <p>
@@ -86,11 +88,11 @@
         <p>Example (a1111 webui):</p>
         <pre><code>a large dog BREAK a small cat</code></pre>
         <h4>
-          What is the limit for tokens using Pixart or Flux models with T5xxl?
+          What is the limit for tokens in other models?
         </h4>
         <p>
-          Tokens are limited to the max of 512 for the T5xxl model. The CLIP
-          component will reflect the
+          It depends on the model, as listed in the table below. Models that also
+          use CLIP, like FLUX.1, have the
           <a href="#limit-for-tokens-in-stable-diffusion"
             >similar limit as Stable Diffusion</a
           >
@@ -98,154 +100,29 @@
         </p>
         <h4>How is it private? Can anyone see what I'm looking up?</h4>
         <p>
-          The tokenizer runs privately in your browser. Communications are
-          limited to your browser and no connections/servers are used.
+          Your prompt stays in your browser. Tokenizer files are downloaded from
+          Hugging Face, which can see which files you request.
         </p>
 
         <h4>How much bandwidth does this use?</h4>
         <p>
-          Loading tokenizers are around 2-3MB and are loaded into cache for
-          further runs.
+          Each tokenizer is a 1–20 MB download the first time you use it. Your
+          browser keeps it for 7 days.
         </p>
 
         <h4>What tokenizers are each model using?</h4>
         <p>
-          The tokenizers are usually associated with the text encoder model.
-          Below is the associated text encoder which is assocated with a
+          Each model has one or more text encoders, and each text encoder has a
           tokenizer.
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>Model source</th>
-              <th>Text Encoder source</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">SD1</th>
-              <td>runwayml/stable-diffusion-v1-5</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/B (openai/clip-vit-base-patch32)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">SD2</th>
-              <td>stabilityai/stable-diffusion-2-1</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/B (openai/clip-vit-base-patch32)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">SDXL</th>
-              <td>stabilityai/stable-diffusion-xl-base-1.0</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/L (openai/clip-vit-large-patch14)</li>
-                  <li>
-                    OpenCLIP ViT/bigG (laion/CLIP-ViT-bigG-14-laion2B-39B-b160k)
-                  </li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">SD3</th>
-              <td>stabilityai/stable-diffusion-3.5-large</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/L (openai/clip-vit-large-patch14)</li>
-                  <li>
-                    OpenCLIP ViT/bigG (laion/CLIP-ViT-bigG-14-laion2B-39B-b160k)
-                  </li>
-                  <li>T5xxl (google/t5-v1_1-xxl)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux</th>
-              <td>black-forest-labs/FLUX.1-schnell</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/L (openai/clip-vit-large-patch14)</li>
-                  <li>T5xxl (google/t5-v1_1-xxl)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux2</th>
-              <td>black-forest-labs/FLUX.2-dev</td>
-              <td>
-                <ul>
-                  <li>Mistral Small 3.1 (mistralai/Mistral-Small-3.1-24B-Base-2503)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux2 Klein 9B</th>
-              <td>black-forest-labs/FLUX.2-klein-9B</td>
-              <td>
-                <ul>
-                  <li>Qwen3 8B (Qwen/Qwen3-8B)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux2 Klein 4B</th>
-              <td>black-forest-labs/FLUX.2-klein-4B</td>
-              <td>
-                <ul>
-                  <li>Qwen3 4B (Qwen/Qwen3-4B)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Pixart</th>
-              <td>PixArt-alpha/PixArt-XL-2-1024-MS</td>
-              <td>
-                <ul>
-                  <li>T5xxl (google/t5-v1_1-xxl)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Ideogram 4</th>
-              <td></td>
-              <td>
-                <ul>
-                  <li>Qwen3-VL 8B (Qwen/Qwen3-VL-8B-Instruct)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Qwen Image</th>
-              <td>Qwen/Qwen-Image</td>
-              <td>
-                <ul>
-                  <li>Qwen2.5-VL 7B (Qwen/Qwen2.5-VL-7B-Instruct)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Z-Image</th>
-              <td>Tongyi-MAI/Z-Image-Turbo</td>
-              <td>
-                <ul>
-                  <li>Qwen3 4B (Qwen/Qwen3-4B)</li>
-                </ul>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div id="model-table"></div>
       </aside>
       <aside>
         <p>
-          Some models use a tokenizer in another repository like T5 models refer
-          to <code>google-t5/t5-small</code> for the tokenizer.
+          Models that share a vocabulary share a tokenizer here, which can come from
+          another repository. FLUX.2 dev, Krea 2 and Ideogram need a login to
+          download, so they use a public tokenizer from the same family, which has
+          not been compared with the original.
         </p>
       </aside>
     </article>
@@ -264,7 +141,7 @@
 
           <li>
             <a href="https://lora-inspector.rocker.boo">LoRA Inspector</a> -
-            Inspector your LoRA models with metadata and tensor analysis.
+            Inspect your LoRA models with metadata and tensor analysis.
           </li>
           <li>
             Tokenizers source:

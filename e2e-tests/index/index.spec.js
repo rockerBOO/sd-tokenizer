@@ -229,3 +229,11 @@ test("fits a phone", async ({ page }) => {
 	await expect(results(page).locator(".token").first()).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("the notes list every model with its tokenizer and limit", async ({ page }) => {
+	await page.goto("/");
+	const row = (name) => page.getByRole("row", { name });
+	await expect(page.getByRole("table").getByRole("row")).toHaveCount(25);
+	await expect(row("FLUX.1")).toContainText("CLIP");
+	await expect(row("FLUX.1")).toContainText("511");
+});

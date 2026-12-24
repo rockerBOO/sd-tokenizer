@@ -102,6 +102,10 @@ textarea {
 	resize: vertical;
 }
 
+footer {
+	overflow-wrap: anywhere;
+}
+
 table {
 	background-color: var(--accent-bg-color);
 }
@@ -124,7 +128,7 @@ td ul {
 }
 
 body > article {
-	margin-top: 40vh;
+	margin-top: 5rem;
 	margin-right: auto;
 	margin-left: auto;
 	max-width: 100%;
