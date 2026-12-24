@@ -1,6 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Not Vite's default port, so tests never run against another project's dev server.
+const url = "http://localhost:5187";
+
 export default defineConfig({
+  timeout: 15_000,
+  fullyParallel: true,
   testDir: "e2e-tests",
   projects: [
     /* Test against desktop browsers */
@@ -37,14 +42,14 @@ export default defineConfig({
   ],
   // Run your local dev server before starting the tests
   webServer: {
-    command: "yarn run dev",
-    url: "http://localhost:5173",
+    command: "yarn run dev --port 5187 --strictPort",
+    url,
     reuseExistingServer: !process.env.CI,
     stdout: "ignore",
     stderr: "pipe",
   },
   workers: process.env.CI ? 1 : undefined,
   use: {
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || "http://localhost:5173",
+    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || url,
   },
 });

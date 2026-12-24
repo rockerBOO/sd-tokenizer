@@ -1,32 +1,50 @@
 import { useState } from "react";
-import { diffusionModels } from "../models";
+import { MODELS } from "../catalog";
 
-export function ModelSelector({ onModelChange }) {
-	const [selectedModel, setSelectedModel] = useState(() => {
-		return localStorage.getItem("selected-model") || "SD1";
-	});
-
-	const handleModelSelect = (model) => {
-		setSelectedModel(model);
-		localStorage.setItem("selected-model", model);
-		onModelChange(model);
-	};
+export function ModelSelector({ selected, added, onSelect }) {
+	const [search, setSearch] = useState("");
+	const query = search.trim().toLowerCase();
+	const groups = [
+		["Image", MODELS.filter((m) => m.kind === "Image")],
+		["Video", MODELS.filter((m) => m.kind === "Video")],
+		["Hugging Face", added],
+	]
+		.map(([title, models]) => [
+			title,
+			models.filter((m) => m.name.toLowerCase().includes(query)),
+		])
+		.filter(([, models]) => models.length > 0);
 
 	return (
-		<div id="models">
-			{Object.keys(diffusionModels).map((model) => (
-				<button
-					type="button"
-					key={model}
-					className={`model ${selectedModel === model ? "selected" : ""}`}
-					onClick={() => handleModelSelect(model)}
-				>
-					{model}
-				</button>
-			))}
-			{false && selectedModel === "Custom" && <div>
-				<input type="text" name="custom-model" />
-			</div>}
-		</div>
+		<>
+			<input
+				type="search"
+				aria-label="Find a model"
+				placeholder="Find a model"
+				value={search}
+				onChange={(e) => setSearch(e.target.value)}
+			/>
+			<div className="model-list">
+				{groups.map(([title, models]) => (
+					<section key={title}>
+						<h2>{title}</h2>
+						<ul>
+							{models.map((model) => (
+								<li key={model.name}>
+									<button
+										type="button"
+										aria-pressed={model.name === selected.name}
+										onClick={() => onSelect(model)}
+									>
+										{model.name}
+									</button>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+				{groups.length === 0 && <p>No model with that name.</p>}
+			</div>
+		</>
 	);
 }
