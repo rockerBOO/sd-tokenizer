@@ -1,0 +1,147 @@
+// Tokenizers are pinned to a commit so a later change to a repo can't alter them.
+// Several models share one, because their text encoders use the same vocabulary.
+// Krea 2, Ideogram and FLUX.2 dev need a login to download, so they use a public
+// tokenizer from the same family.
+export const TOKENIZERS = {
+	clip: {
+		name: "CLIP",
+		repo: "openai/clip-vit-large-patch14",
+		revision: "32bd64288804d66eefd0ccbe215aa642df71cc41",
+		path: "tokenizer.json",
+		mb: 2.2,
+	},
+	t5: {
+		name: "T5",
+		repo: "google-t5/t5-small",
+		revision: "df1b051c49625cf57a3d0d8d3863ed4d13564fe4",
+		path: "tokenizer.json",
+		mb: 1.4,
+	},
+	umt5: {
+		name: "UMT5",
+		repo: "google/umt5-xxl",
+		revision: "66cb9e7e85526fe440a945569e42c72fb6cbc0ad",
+		path: "tokenizer.json",
+		mb: 16.9,
+	},
+	qwen: {
+		name: "Qwen 2.5 / 3",
+		repo: "Qwen/Qwen2.5-VL-7B-Instruct",
+		revision: "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+		path: "tokenizer.json",
+		mb: 7.0,
+	},
+	qwen35: {
+		name: "Qwen 3.5",
+		repo: "OpenMOSS-Team/MOSS-Image-SFT",
+		revision: "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+		path: "tokenizer/tokenizer.json",
+		mb: 20,
+	},
+	mistral: {
+		name: "Mistral Small 3.1",
+		repo: "mistralai/Mistral-Small-3.1-24B-Base-2503",
+		revision: "ba6496e3dce1d0bdc93848804b1d4b9d5f3c57bc",
+		path: "tokenizer.json",
+		mb: 17.1,
+	},
+	gemma: {
+		name: "Gemma 2",
+		repo: "Alpha-VLLM/Lumina-Image-2.0",
+		revision: "53504abd8178b30685b6c4c7a4cd181ff78b73e9",
+		path: "tokenizer/tokenizer.json",
+		mb: 17.5,
+	},
+	llama3: {
+		name: "Llama 3",
+		repo: "unsloth/Meta-Llama-3.1-8B-Instruct",
+		revision: "a2856192dd7c25b842431f39c179a6c2c2f627d1",
+		path: "tokenizer.json",
+		mb: 17.2,
+	},
+	aura: {
+		name: "AuraFlow",
+		repo: "fal/AuraFlow",
+		revision: "f16d500f22e8689f10581936c6a453d7c6fe646a",
+		path: "tokenizer/tokenizer.json",
+		mb: 1.9,
+	},
+};
+
+// max: prompt tokens that fit, after the start and end tokens the encoder adds.
+// chunk: longer prompts continue in another chunk instead of being cut off.
+// template: the model's own instructions are counted against max too.
+const CLIP_SOURCE = "CLIP context length 77";
+const clipChunk = {
+	tokenizer: "clip",
+	max: 75,
+	chunk: true,
+	source: CLIP_SOURCE,
+};
+const clipCut = { tokenizer: "clip", max: 75, source: CLIP_SOURCE };
+const t5 = (length, pipeline) => ({
+	tokenizer: "t5",
+	max: length - 1, // T5 adds an end token
+	source: `diffusers ${pipeline}`,
+});
+const plain = (tokenizer, max, pipeline) => ({
+	tokenizer,
+	max,
+	source: `diffusers ${pipeline}`,
+});
+const chat = (tokenizer, max, pipeline) => ({
+	tokenizer,
+	max,
+	template: true,
+	source: `diffusers ${pipeline}`,
+});
+const image = (name, ...encoders) => ({ name, kind: "Image", encoders });
+const video = (name, ...encoders) => ({ name, kind: "Video", encoders });
+
+export const MODELS = [
+	image("SD 1.x / 2.x", clipChunk),
+	image("SDXL", clipChunk),
+	image(
+		"SD 3.5",
+		clipCut,
+		t5(256, "stable_diffusion_3/pipeline_stable_diffusion_3.py"),
+	),
+	image("FLUX.1", clipCut, t5(512, "flux/pipeline_flux.py")),
+	image("FLUX.2 dev", chat("mistral", 512, "flux2/pipeline_flux2.py")),
+	image("FLUX.2 Klein", chat("qwen", 512, "flux2/pipeline_flux2_klein.py")),
+	image("Krea 2", plain("qwen", 512, "krea2/pipeline_krea2.py")),
+	image("Ideogram 4", chat("qwen", 2048, "ideogram4/pipeline_ideogram4.py")),
+	image("Ideogram 4.6", chat("qwen", 2048, "ideogram4/pipeline_ideogram4.py")),
+	image("MOSS Image", {
+		tokenizer: "qwen35",
+		max: 4096,
+		template: true,
+		source: "OpenMOSS-Team/MOSS-Image-SFT pipeline_moss_image.py",
+	}),
+	image("Qwen-Image", plain("qwen", 512, "qwenimage/pipeline_qwenimage.py")),
+	image("Z-Image", chat("qwen", 512, "z_image/pipeline_z_image.py")),
+	image("Chroma", t5(512, "chroma/pipeline_chroma.py")),
+	image(
+		"HiDream I1",
+		clipCut,
+		t5(128, "hidream_image/pipeline_hidream_image.py"),
+		chat("llama3", 128, "hidream_image/pipeline_hidream_image.py"),
+	),
+	image("Lumina Image 2", chat("gemma", 256, "lumina2/pipeline_lumina2.py")),
+	image("Sana", chat("gemma", 300, "sana/pipeline_sana.py")),
+	image("AuraFlow", plain("aura", 255, "aura_flow/pipeline_aura_flow.py")),
+	image("PixArt Alpha", t5(120, "pixart_alpha/pipeline_pixart_alpha.py")),
+	image("PixArt Sigma", t5(300, "pixart_alpha/pipeline_pixart_sigma.py")),
+	video("Wan 2", plain("umt5", 511, "wan/pipeline_wan.py")),
+	video(
+		"HunyuanVideo",
+		plain("llama3", 256, "hunyuan_video/pipeline_hunyuan_video.py"),
+		clipCut,
+	),
+	video("LTX-Video", t5(128, "ltx/pipeline_ltx.py")),
+	video("CogVideoX", t5(226, "cogvideo/pipeline_cogvideox.py")),
+	video("Mochi 1", t5(256, "mochi/pipeline_mochi.py")),
+];
+
+export const findModel = (name) =>
+	MODELS.find((m) => m.name === name) ?? MODELS[0];
