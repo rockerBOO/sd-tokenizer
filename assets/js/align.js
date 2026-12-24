@@ -16,8 +16,14 @@ for (let byte = 0, extra = 0; byte < 256; byte++) {
 const isSpace = (b) => b === 32 || b === 10 || b === 13 || b === 9;
 
 /** The bytes of prompt text a token stands for, without surrounding spaces. */
-function tokenBytes(raw, byteLevel) {
-	const text = raw.replace(/<\/w>$/, "");
+function tokenBytes(raw, byteLevel, continuing) {
+	let text = raw.replace(/<\/w>$/, "");
+	if (
+		continuing &&
+		text.length > continuing.length &&
+		text.startsWith(continuing)
+	)
+		text = text.slice(continuing.length);
 	const hex = !byteLevel && /^<0x([0-9A-F]{2})>$/.exec(text);
 	let bytes;
 	if (hex) bytes = [Number.parseInt(hex[1], 16)];
@@ -56,11 +62,12 @@ function promptBytes(prompt) {
  * Returns pieces of the prompt in order: { start, end, text, blank, tokens }.
  * Tokens that split one character between them share a piece. Tokens that are only
  * whitespace have no text of their own, so they get a visible mark and `blank`.
+ * `continuing` is the mark on tokens that carry on a word, like "##" in WordPiece.
  */
-export function alignTokens(prompt, tokens, ids, byteLevel) {
+export function alignTokens(prompt, tokens, ids, byteLevel, continuing = "") {
 	const { typed, lower, indexAt } = promptBytes(prompt);
 	const total = typed.length;
-	const wanted = tokens.map((raw) => tokenBytes(raw, byteLevel));
+	const wanted = tokens.map((raw) => tokenBytes(raw, byteLevel, continuing));
 
 	const matches = (bytes, at) =>
 		bytes.every((b, i) => typed[at + i] === b || lower[at + i] === b);

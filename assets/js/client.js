@@ -8,7 +8,7 @@ const FAILED = "This tokenizer couldn’t be loaded.";
  * onUpdate(key, state) gets one of:
  *   { status: "loading", bytes }
  *   { status: "ready", pieces, ids, prompt }
- *   { status: "error", message }
+ *   { status: "error", message, promptError? }  (promptError: another prompt may work)
  */
 export function createClient({ createWorker, onUpdate, timeoutMs = 10_000 }) {
 	let worker = null;
@@ -36,8 +36,9 @@ export function createClient({ createWorker, onUpdate, timeoutMs = 10_000 }) {
 		worker = null;
 	}
 
-	function fail(key, message) {
-		if (pending.delete(key)) onUpdate(key, { status: "error", message });
+	function fail(key, message, promptError) {
+		if (pending.delete(key))
+			onUpdate(key, { status: "error", message, promptError });
 	}
 
 	function replaceWorker(message) {
@@ -70,7 +71,8 @@ export function createClient({ createWorker, onUpdate, timeoutMs = 10_000 }) {
 		if (data.requestId !== requestId || !pending.has(data.key)) return;
 		if (data.type === "progress")
 			onUpdate(data.key, { status: "loading", bytes: data.bytes });
-		else if (data.type === "error") fail(data.key, data.message);
+		else if (data.type === "error")
+			fail(data.key, data.message, data.promptError);
 		else if (data.type === "result") {
 			pending.delete(data.key);
 			onUpdate(data.key, {

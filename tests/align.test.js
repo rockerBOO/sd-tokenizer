@@ -64,3 +64,14 @@ test("a character split across the limit stays with its first token", () => {
 	b.tokens.push({ id: 9, raw: "x" });
 	expect(splitByLimit([a, b, c], { max: 2 }).map((s) => s.pieces)).toEqual([[a, b], [c]]);
 });
+
+test("WordPiece continuation marks aren't part of the text", () => {
+	const wordPiece = (p, t) => alignTokens(p, t, t.map((_, i) => i), false, "##").map((x) => x.text);
+	expect(wordPiece("photorealistic dog", ["photo", "##real", "##istic", "dog"])).toEqual([
+		"photo",
+		"real",
+		"istic",
+		"dog",
+	]);
+	expect(alignTokens("unbe", ["un", "##be"], [1, 2], false, "##")[1].tokens[0].raw).toBe("##be");
+});

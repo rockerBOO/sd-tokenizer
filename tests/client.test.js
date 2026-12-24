@@ -145,3 +145,10 @@ test("nothing arrives after dispose", () => {
 	expect(workers[0].terminated).toBe(1);
 	expect(updates).toEqual([]);
 });
+
+test("says when an error comes from the prompt rather than the tokenizer", () => {
+	client.request([clip], "a");
+	const [w] = workers;
+	w.reply(w.sent[0], { type: "error", message: "can't read", promptError: true });
+	expect(states("clip")).toEqual([{ status: "error", message: "can't read", promptError: true }]);
+});

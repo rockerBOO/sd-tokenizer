@@ -16,7 +16,10 @@ pub struct SDTokenizer {
 impl SDTokenizer {
     #[wasm_bindgen(constructor)]
     pub fn from_buffer(json: &[u8]) -> Result<SDTokenizer, JsError> {
-        let tokenizer = Tokenizer::from_bytes(json).map_err(to_js_error)?;
+        let mut tokenizer = Tokenizer::from_bytes(json).map_err(to_js_error)?;
+        // Files can carry settings for batching. Obeying them would change the count.
+        tokenizer.with_padding(None);
+        tokenizer.with_truncation(None).map_err(to_js_error)?;
         Ok(SDTokenizer { tokenizer })
     }
 

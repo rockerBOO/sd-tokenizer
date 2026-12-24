@@ -270,3 +270,66 @@ test("the image can't be downloaded while a tokenizer is still loading", async (
 	release();
 	await expect(button).toBeEnabled();
 });
+
+test("a tokenizer that failed isn't downloaded again until asked", async ({ page }) => {
+	let downloads = 0;
+	await page.route("https://huggingface.co/a/bad/**", (route) => {
+		downloads++;
+		return route.fulfill({ body: "nope" });
+	});
+	await page.goto("/");
+	await prompt(page).fill("a dog");
+	await addRepo(page, "a/bad");
+	await expect(page.getByRole("alert")).toContainText("This tokenizer couldn’t be loaded.");
+	for (const text of ["a", "", "a cat"]) {
+		await prompt(page).fill(text);
+		await page.waitForTimeout(250);
+	}
+	await expect(page.getByRole("alert")).toContainText("This tokenizer couldn’t be loaded.");
+	expect(downloads).toBe(1);
+	await page.getByRole("button", { name: "Try again" }).click();
+	await expect.poll(() => downloads).toBe(2);
+	await model(page, "SDXL").click();
+	await model(page, "a/bad").click();
+	await expect.poll(() => downloads).toBe(3);
+});
+
+test("fixing a prompt the tokenizer couldn't read clears the error", async ({ page }) => {
+	const noUnknown = JSON.parse(tiny);
+	delete noUnknown.model.vocab["[UNK]"];
+	await page.route("https://huggingface.co/a/strict/**", (route) =>
+		route.fulfill({ body: JSON.stringify(noUnknown) }),
+	);
+	await page.goto("/");
+	await prompt(page).fill("a bird");
+	await addRepo(page, "a/strict");
+	await expect(page.getByRole("alert")).toContainText("This tokenizer couldn’t read this prompt.");
+	await prompt(page).fill("a dog");
+	await expect(results(page)).toContainText("2 tokens");
+	await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("old tokens don't come back after Clear", async ({ page }) => {
+	await page.goto("/");
+	await prompt(page).fill("a dog");
+	await expect(results(page).locator(".token")).toHaveText(["a", "dog"]);
+	const seen = await page.evaluate(async () => {
+		const setPrompt = (value) => {
+			const box = document.querySelector("#prompt");
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, value);
+			box.dispatchEvent(new Event("input", { bubbles: true }));
+		};
+		const shown = new Set();
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		setPrompt("");
+		await wait(20);
+		setPrompt("cat");
+		for (let i = 0; i < 60; i++) {
+			shown.add([...document.querySelectorAll(".token")].map((t) => t.textContent).join(" "));
+			await wait(10);
+		}
+		return [...shown];
+	});
+	expect(seen).toContain("cat");
+	expect(seen).not.toContain("a dog");
+});

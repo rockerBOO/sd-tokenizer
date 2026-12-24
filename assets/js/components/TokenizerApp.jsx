@@ -47,11 +47,18 @@ export default function TokenizerApp() {
 	const [states, setStates] = useState({});
 	const [imageFailed, setImageFailed] = useState(false);
 	const client = useRef(null);
+	// Tokenizers that failed. They wait for "Try again" or another model, so that
+	// editing the prompt doesn't download a bad file over and over.
+	const broken = useRef(new Set());
 
 	useEffect(() => {
 		client.current = createClient({
 			createWorker: () => new TokenizerWorker(),
-			onUpdate: (key, state) => setStates((all) => ({ ...all, [key]: state })),
+			onUpdate: (key, state) => {
+				if (state.status === "error" && !state.promptError)
+					broken.current.add(key);
+				setStates((all) => ({ ...all, [key]: state }));
+			},
 		});
 		return () => client.current.dispose();
 	}, []);
@@ -64,17 +71,37 @@ export default function TokenizerApp() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` repeats a failed request
 	useEffect(() => {
 		const keys = model.encoders.map((e) => e.tokenizer);
-		// Results for other models are dropped, so they can't show up later with an old prompt.
+		const skip = new Set(broken.current);
+		const isBlank = settledPrompt.trim() === "";
+		// Keep what is still worth showing until the new results arrive.
 		setStates((all) =>
-			Object.fromEntries(keys.filter((k) => all[k]).map((k) => [k, all[k]])),
+			Object.fromEntries(
+				keys
+					.map((key) => [key, all[key]])
+					.filter(([key, state]) =>
+						state?.status === "error"
+							? state.promptError || skip.has(key)
+							: state && !isBlank,
+					),
+			),
 		);
-		client.current.request(
-			settledPrompt.trim() ? keys.map(tokenizerFor) : [],
-			settledPrompt,
-		);
+		const wanted = isBlank ? [] : keys.filter((key) => !skip.has(key));
+		client.current.request(wanted.map(tokenizerFor), settledPrompt);
 	}, [model, settledPrompt, attempt]);
 
+	const changePrompt = (text) => {
+		setPrompt(text);
+		// Otherwise the old tokens would show again when typing continues.
+		if (text.trim() === "")
+			setStates((all) =>
+				Object.fromEntries(
+					Object.entries(all).filter(([, s]) => s.status !== "ready"),
+				),
+			);
+	};
+
 	const select = (next) => {
+		broken.current.clear();
 		setModel(next);
 		// Added repos only load when they are picked, so they aren't remembered here.
 		if (TOKENIZERS[next.encoders[0].tokenizer])
@@ -88,11 +115,12 @@ export default function TokenizerApp() {
 		);
 		setRepos(next);
 		save("added-repos", JSON.stringify(next));
+		broken.current.clear();
 		setModel(repoModel(repo));
 	};
 
 	const retry = (key) => {
-		setStates((all) => ({ ...all, [key]: LOADING }));
+		broken.current.delete(key);
 		setAttempt((n) => n + 1);
 	};
 
@@ -140,10 +168,10 @@ export default function TokenizerApp() {
 						id="prompt"
 						rows={4}
 						value={prompt}
-						onChange={(e) => setPrompt(e.target.value)}
+						onChange={(e) => changePrompt(e.target.value)}
 					/>
 					<div className="controls">
-						<button type="button" onClick={() => setPrompt("")}>
+						<button type="button" onClick={() => changePrompt("")}>
 							Clear
 						</button>
 						<button type="button" onClick={() => setPrompt(EXAMPLE)}>

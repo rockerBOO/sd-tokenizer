@@ -42,13 +42,15 @@ async function load({ key, repo, revision, path, added }, tell) {
 		if (cause instanceof WebAssembly.RuntimeError) throw cause;
 		throw new Error("This tokenizer couldn’t be loaded.", { cause });
 	}
-	const byteLevel = /"type":\s*"ByteLevel"/.test(
-		new TextDecoder().decode(bytes),
-	);
+	const json = new TextDecoder().decode(bytes);
+	const byteLevel = /"type":\s*"ByteLevel"/.test(json);
+	const continuing = /"continuing_subword_prefix":\s*"([^"\\]+)"/.exec(
+		json,
+	)?.[1];
 	// Only files that work are kept.
 	if (!cached) cache.put(url, bytes, { added: Boolean(added) });
 	if (added) forgetOldAdded(key);
-	return { tokenizer, byteLevel };
+	return { tokenizer, byteLevel, continuing };
 }
 
 /** Added repos can be large, so only the latest few stay in memory. */
@@ -82,18 +84,23 @@ function getTokenizer(spec, post) {
 	return entry.promise.finally(() => entry.waiting.delete(post));
 }
 
-function tokenize({ tokenizer, byteLevel }, prompt) {
+function tokenize({ tokenizer, byteLevel, continuing }, prompt) {
 	let encoding;
 	try {
 		encoding = tokenizer.encode(prompt, false);
 	} catch (cause) {
 		if (cause instanceof WebAssembly.RuntimeError) throw cause;
-		throw new Error("This tokenizer couldn’t read this prompt.", { cause });
+		throw Object.assign(
+			new Error("This tokenizer couldn’t read this prompt.", { cause }),
+			{
+				promptError: true,
+			},
+		);
 	}
 	try {
 		const ids = [...encoding.input_ids];
 		return {
-			pieces: alignTokens(prompt, encoding.tokens, ids, byteLevel),
+			pieces: alignTokens(prompt, encoding.tokens, ids, byteLevel, continuing),
 			ids,
 		};
 	} finally {
@@ -117,6 +124,7 @@ self.onmessage = async ({ data: { requestId, tokenizer: spec, prompt } }) => {
 		else
 			post({
 				type: "error",
+				promptError: error?.promptError,
 				message:
 					error instanceof Error
 						? error.message
