@@ -4,7 +4,7 @@ How to run the site on your machine, test it and find your way around the code.
 
 ## What you need
 
-- [Node.js](https://nodejs.org/) 22.12 or newer
+- [Node.js](https://nodejs.org/) 26, the current long-term support version
 - [Yarn](https://yarnpkg.com/getting-started/install)
 - [Rust](https://rustup.rs/)
 - [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)

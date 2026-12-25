@@ -19,10 +19,10 @@ jobs:
           # https://woodruffw.github.io/zizmor/audits/#artipacked
           persist-credentials: false
 
-      - name: Set Node.js lts/*
+      - name: Set up Node.js
         uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e
         with:
-          node-version: lts/*
+          node-version-file: .nvmrc
 
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
@@ -41,7 +41,7 @@ jobs:
           RUSTFLAGS="-C target-feature=+simd128 --cfg getrandom_backend=\"wasm_js\"" wasm-pack build --target web --out-name diffusion-tokenizer-simd
 
       - name: Corepack
-        run: corepack enable
+        run: npm install -g corepack@0.37.0 && corepack enable # Node 25+ doesn't include it
 
       - name: Run install
         run: yarn install
