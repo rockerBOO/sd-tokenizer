@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { downloadTokenizer, Partials } from "../assets/js/download.js";
+import { downloadTokenizer, fetchSize, Partials } from "../assets/js/download.js";
 
 test.each([
 	[401, "a/b requires a Hugging Face login, or doesn’t exist."],
@@ -200,3 +200,22 @@ test("reports progress and returns every byte in order", async () => {
 	expect([...out]).toEqual([1, 2, 3]);
 	expect(seen).toEqual([2, 3]);
 });
+
+test("finds the size of a file without downloading it", async () => {
+	const asked = [];
+	const fetch = async (_url, { headers }) => {
+		asked.push(headers.Range);
+		return new Response("x", {
+			status: 206,
+			headers: { "content-range": "bytes 0-0/7031645" },
+		});
+	};
+	expect(await fetchSize("u", { fetch })).toBe(7031645);
+	expect(asked).toEqual(["bytes=0-0"]);
+});
+
+test.each([
+	["the server doesn't say", async () => new Response("x")],
+	["it can't be reached", async () => Promise.reject(new TypeError("x"))],
+])("the size is unknown when %s", async (_, fetch) =>
+	expect(await fetchSize("u", { fetch })).toBeNull());

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import TokenizerWorker from "@/worker?worker";
 import { findModel, TOKENIZERS } from "../catalog";
 import { createClient } from "../client";
+import { shouldSaveData } from "../connection";
 import { downloadImage } from "../image";
 import { encoderName } from "../labels";
 import { parseRepo } from "../repo";
@@ -52,6 +53,8 @@ export default function TokenizerApp() {
 	// Tokenizers that failed. They wait for "Try again" or another model, so that
 	// editing the prompt doesn't download a bad file over and over.
 	const broken = useRef(new Set());
+	// Downloads the visitor said yes to, for when they are saving data.
+	const allowed = useRef(new Set());
 
 	useEffect(() => {
 		client.current = createClient({
@@ -88,7 +91,14 @@ export default function TokenizerApp() {
 			),
 		);
 		const wanted = isBlank ? [] : keys.filter((key) => !skip.has(key));
-		client.current.request(wanted.map(tokenizerFor), settledPrompt);
+		const saving = shouldSaveData();
+		client.current.request(
+			wanted.map((key) => ({
+				...tokenizerFor(key),
+				ask: saving && !allowed.current.has(key),
+			})),
+			settledPrompt,
+		);
 	}, [model, settledPrompt, attempt]);
 
 	const changePrompt = (text) => {
@@ -123,6 +133,12 @@ export default function TokenizerApp() {
 
 	const retry = (key) => {
 		broken.current.delete(key);
+		setAttempt((n) => n + 1);
+	};
+
+	const allow = (key) => {
+		allowed.current.add(key);
+		setStates((all) => ({ ...all, [key]: LOADING }));
 		setAttempt((n) => n + 1);
 	};
 
@@ -196,6 +212,7 @@ export default function TokenizerApp() {
 									tokenizer={tokenizerFor(key)}
 									state={blank ? EMPTY : (states[key] ?? LOADING)}
 									onRetry={() => retry(key)}
+									onDownload={() => allow(key)}
 								>
 									{i === 0 && !blank && (
 										<ImageButton disabled={!canDownload} onClick={saveImage} />

@@ -7,6 +7,7 @@ const FAILED = "This tokenizer couldn’t be loaded.";
  *
  * onUpdate(key, state) gets one of:
  *   { status: "loading", bytes, interrupted? }  (interrupted: it is trying again)
+ *   { status: "ask", mb }  (not downloaded: the tokenizer had `ask` set. mb can be null)
  *   { status: "ready", pieces, ids, prompt }
  *   { status: "error", message, promptError? }  (promptError: another prompt may work)
  */
@@ -80,7 +81,10 @@ export function createClient({
 				bytes: data.bytes,
 				interrupted: data.interrupted,
 			});
-		else if (data.type === "error")
+		else if (data.type === "ask") {
+			pending.delete(data.key);
+			onUpdate(data.key, { status: "ask", mb: data.mb });
+		} else if (data.type === "error")
 			fail(data.key, data.message, data.promptError);
 		else if (data.type === "result") {
 			pending.delete(data.key);

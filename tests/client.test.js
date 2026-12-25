@@ -57,6 +57,14 @@ test("says when a download was interrupted", () => {
 	]);
 });
 
+test("passes on that a download needs a yes first", () => {
+	client.request([{ ...clip, ask: true }], "a");
+	const [w] = workers;
+	expect(w.sent[0].tokenizer.ask).toBe(true);
+	w.reply(w.sent[0], { type: "ask", mb: 2.2 });
+	expect(states("clip")).toEqual([{ status: "ask", mb: 2.2 }]);
+});
+
 test("ignores results from an earlier request", () => {
 	client.request([clip], "a");
 	client.request([t5], "b");

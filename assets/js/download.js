@@ -175,3 +175,19 @@ export async function downloadTokenizer(
 		}
 	}
 }
+
+/** A file's size in bytes, or null when it can't be found out. Asks for a single byte. */
+export async function fetchSize(url, { fetch = globalThis.fetch } = {}) {
+	try {
+		const response = await fetch(url, {
+			headers: { Range: "bytes=0-0" },
+			cache: "no-store",
+			signal: AbortSignal.timeout(10_000),
+		});
+		await response.body?.cancel();
+		const size = /\/(\d+)$/.exec(response.headers.get("content-range"));
+		return size && Number(size[1]);
+	} catch {
+		return null;
+	}
+}

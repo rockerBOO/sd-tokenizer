@@ -1,7 +1,7 @@
 import init, { SDTokenizer } from "../../pkg/sd_tokenizer.js";
 import { alignTokens } from "./align";
 import { TokenizerCache } from "./cache";
-import { downloadTokenizer, Partials } from "./download";
+import { downloadTokenizer, fetchSize, Partials } from "./download";
 import { Loaded } from "./loaded";
 import { tokenizerUrl } from "./repo";
 
@@ -15,6 +15,14 @@ const loaded = new Loaded();
 const partials = new Partials();
 let wasm;
 
+/** The visitor is saving data, so they decide whether to download this. */
+class NeedsYes extends Error {
+	constructor(mb) {
+		super("Not downloaded yet");
+		this.mb = mb;
+	}
+}
+
 function startWasm() {
 	wasm ??= init().catch((error) => {
 		wasm = undefined;
@@ -23,9 +31,13 @@ function startWasm() {
 	return wasm;
 }
 
-async function load({ repo, revision, path, added }, tell) {
+async function load({ repo, revision, path, added, mb, ask }, tell) {
 	const url = tokenizerUrl({ repo, revision, path });
 	const cached = await cache.get(url);
+	if (!cached && ask) {
+		const size = mb ? null : await fetchSize(url);
+		throw new NeedsYes(mb ?? (size && size / 1e6));
+	}
 	const bytes =
 		cached ??
 		(await downloadTokenizer(url, repo, {
@@ -112,6 +124,7 @@ self.onmessage = async ({ data: { requestId, tokenizer: spec, prompt } }) => {
 			setTimeout(() => {
 				throw error;
 			});
+		else if (error instanceof NeedsYes) post({ type: "ask", mb: error.mb });
 		else
 			post({
 				type: "error",

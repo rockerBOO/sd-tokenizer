@@ -57,6 +57,7 @@ downloads the tokenizer if needed and splits the text using the Rust code.
 | `assets/js/catalog.js` | The list of models and tokenizers |
 | `assets/js/worker.js` | Downloads tokenizers and runs them in the background |
 | `assets/js/download.js` | Downloads a file, and continues it if the connection drops |
+| `assets/js/connection.js` | Decides whether to ask before downloading, on slow connections |
 | `assets/js/loaded.js` | Decides which tokenizers stay in memory: three at most |
 | `assets/js/client.js` | Talks to the worker, and restarts it if it gets stuck |
 | `assets/js/align.js` | Matches tokens back to the text you typed |

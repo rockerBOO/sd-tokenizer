@@ -394,3 +394,64 @@ test("old tokens don't come back after Clear", async ({ page }) => {
 	expect(seen).toContain("cat");
 	expect(seen).not.toContain("a dog");
 });
+
+test.describe("when saving data", () => {
+	let downloads;
+	test.beforeEach(async ({ page }) => {
+		downloads = [];
+		await page.addInitScript(() =>
+			Object.defineProperty(navigator, "connection", {
+				value: { saveData: true, effectiveType: "4g" },
+				configurable: true,
+			}),
+		);
+		await page.route(HUB, (route) => {
+			const { range } = route.request().headers();
+			if (range === "bytes=0-0")
+				return route.fulfill({
+					status: 206,
+					body: "{",
+					headers: {
+						"access-control-allow-origin": "*",
+						"access-control-expose-headers": "*",
+						"content-range": "bytes 0-0/7031645",
+					},
+				});
+			downloads.push(new URL(route.request().url()).pathname.split("/")[1]);
+			return route.fulfill({ body: tiny });
+		});
+		await page.goto("/");
+		await prompt(page).fill("a dog");
+	});
+
+	test("each download waits for a yes, and shows its size", async ({ page }) => {
+		await model(page, "FLUX.1").click();
+		const clip = page.getByRole("button", { name: "Download CLIP ViT-L, 2.2 MB" });
+		const t5 = page.getByRole("button", { name: "Download T5 v1.1 XXL, 1.4 MB" });
+		await expect(clip).toBeVisible();
+		await expect(t5).toBeVisible();
+		expect(downloads).toEqual([]);
+		await clip.click();
+		await expect(results(page)).toContainText("2 of 75 tokens");
+		await prompt(page).fill("a dog a");
+		await expect(results(page)).toContainText("3 of 75 tokens");
+		await expect(t5).toBeVisible();
+		expect(downloads).toEqual(["openai"]);
+	});
+
+	test("doesn't ask again for a file that is already here", async ({ page }) => {
+		await results(page).getByRole("button", { name: /^Download CLIP/ }).click();
+		await expect(results(page)).toContainText("2 of 75 tokens");
+		await page.reload();
+		await prompt(page).fill("a dog");
+		await expect(results(page)).toContainText("2 of 75 tokens");
+		expect(downloads).toEqual(["openai"]);
+	});
+
+	test("looks up the size of an added repo", async ({ page }) => {
+		await addRepo(page, "a/b");
+		await page.getByRole("button", { name: "Download a/b, 7.0 MB" }).click();
+		await expect(results(page)).toContainText("2 tokens");
+		expect(downloads).toEqual(["a"]);
+	});
+});

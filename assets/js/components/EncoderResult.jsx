@@ -21,6 +21,7 @@ export function EncoderResult({
 	tokenizer,
 	state,
 	onRetry,
+	onDownload,
 	children,
 }) {
 	const { max, chunk, total, instructions } = encoder;
@@ -41,6 +42,12 @@ export function EncoderResult({
 				</div>
 			</header>
 			{state.status === "loading" && <p>{loadingText(state, tokenizer.mb)}</p>}
+			{state.status === "ask" && (
+				<button type="button" onClick={onDownload}>
+					Download {encoderName(encoder)}
+					{state.mb ? `, ${state.mb.toFixed(1)} MB` : ""}
+				</button>
+			)}
 			{state.status === "error" && (
 				<div role="alert">
 					<p className="error">{state.message}</p>
