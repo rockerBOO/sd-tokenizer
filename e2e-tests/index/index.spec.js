@@ -233,13 +233,13 @@ test("fits a phone", async ({ page }) => {
 
 test("the notes list every model with its tokenizer and limit", async ({ page }) => {
 	await page.goto("/");
-	const row = (name) => page.getByRole("row", { name });
-	await expect(page.getByRole("table").getByRole("row")).toHaveCount(25);
-	await expect(row("FLUX.1")).toContainText("CLIP");
-	await expect(row("FLUX.1")).toContainText("511");
-	await expect(row("FLUX.1")).toContainText("2.2 MB");
-	await expect(row("FLUX.1")).toContainText("1.4 MB");
-	await expect(row("MOSS Image")).toContainText("20.0 MB");
+	const table = page.getByRole("table");
+	await expect(table.getByRole("row")).toHaveCount(1 + 29); // a heading, then one row per tokenizer
+	const flux = table.locator("tbody", { has: page.getByRole("link", { name: "FLUX.1" }) });
+	const cells = (n) => flux.getByRole("row").nth(n).locator("td");
+	await expect(cells(0)).toHaveText([/^CLIP/, "2.2", "75"]);
+	await expect(cells(1)).toHaveText([/^T5/, "1.4", "511"]);
+	await expect(table.getByRole("row", { name: "SDXL" })).toContainText("per chunk");
 });
 
 test("model and tokenizer names in the notes open Hugging Face in a new tab", async ({ page }) => {

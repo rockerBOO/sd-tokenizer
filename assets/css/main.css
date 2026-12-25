@@ -6,6 +6,7 @@
 	--accent-color: #08f7ca;
 	--muted-color: #8fb0a6;
 	--line-color: #21413f;
+	--stripe-color: #10211f;
 	--field-line-color: #55736d;
 	--warn-color: #ffb86b;
 
@@ -114,25 +115,65 @@ code {
 	white-space: normal;
 }
 
-table {
-	background-color: var(--accent-bg-color);
+.models {
+	width: 100%;
+	border-collapse: collapse;
+	line-height: 1.4;
 }
 
-th,
-td {
-	background-color: var(--bg-color);
-	padding: 0.5em;
+.models th,
+.models td {
+	padding: 0.5em 0.75em;
+	border: 0;
+	text-align: left;
+	vertical-align: top;
+}
+
+.models td {
 	overflow-wrap: anywhere;
 }
 
-/* Keep model names whole; repo names wrap instead. */
-th {
-	overflow-wrap: break-word;
+.models thead th {
+	vertical-align: bottom;
+	font-weight: normal;
+}
+
+/* One band per model, so its tokenizers stay together. */
+.models tbody:nth-of-type(odd) {
+	background-color: var(--stripe-color);
+}
+
+.models tr + tr td {
+	padding-top: 0;
+}
+
+.models small {
+	display: block;
+	font-size: 0.85em;
+}
+
+.models .number {
+	text-align: right;
+}
+
+.models td.number {
+	font-family: var(--monospace);
+	overflow-wrap: normal;
+}
+
+.models .number small {
+	font-family: var(--sans-serif);
 }
 
 @media (max-width: 480px) {
-	table {
+	.models {
 		font-size: 0.75em;
+	}
+
+	.models th,
+	.models td {
+		padding-right: 0.4em;
+		padding-left: 0.4em;
 	}
 }
 

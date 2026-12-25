@@ -10,43 +10,49 @@ function RepoLink({ repo, children }) {
 
 export function ModelTable() {
 	return (
-		<table>
+		<table className="models">
 			<thead>
 				<tr>
-					<th>Model</th>
-					<th>Tokenizer</th>
-					<th>Prompt tokens</th>
+					<th scope="col">Model</th>
+					<th scope="col">Tokenizer</th>
+					<th scope="col" className="number">
+						Size (MB)
+					</th>
+					<th scope="col" className="number">
+						Prompt tokens
+					</th>
 				</tr>
 			</thead>
-			<tbody>
-				{MODELS.map((model) => (
-					<tr key={model.name}>
-						<th scope="row">
-							{model.repo ? (
-								<RepoLink repo={model.repo}>{model.name}</RepoLink>
-							) : (
-								model.name
+			{MODELS.map((model) => (
+				<tbody key={model.name}>
+					{model.encoders.map(({ tokenizer, max, chunk }, i) => (
+						<tr key={tokenizer}>
+							{i === 0 && (
+								<th scope="rowgroup" rowSpan={model.encoders.length}>
+									{model.repo ? (
+										<RepoLink repo={model.repo}>{model.name}</RepoLink>
+									) : (
+										model.name
+									)}
+								</th>
 							)}
-						</th>
-						<td>
-							{model.encoders.map(({ tokenizer }) => (
-								<div key={tokenizer}>
-									{TOKENIZERS[tokenizer].name} (
+							<td>
+								{TOKENIZERS[tokenizer].name}{" "}
+								<small>
 									<RepoLink repo={TOKENIZERS[tokenizer].repo}>
 										{TOKENIZERS[tokenizer].repo}
 									</RepoLink>
-									), {TOKENIZERS[tokenizer].mb.toFixed(1)} MB
-								</div>
-							))}
-						</td>
-						<td>
-							{model.encoders.map(({ tokenizer, max, chunk }) => (
-								<div key={tokenizer}>{chunk ? `${max} per chunk` : max}</div>
-							))}
-						</td>
-					</tr>
-				))}
-			</tbody>
+								</small>
+							</td>
+							<td className="number">{TOKENIZERS[tokenizer].mb.toFixed(1)}</td>
+							<td className="number">
+								{max}
+								{chunk && <small>per chunk</small>}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			))}
 		</table>
 	);
 }
