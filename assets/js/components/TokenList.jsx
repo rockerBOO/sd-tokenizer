@@ -1,61 +1,57 @@
-import { useMemo } from "react";
+import { Fragment, memo } from "react";
+import { splitByLimit } from "../align";
+import { limitLabel } from "../labels";
 
-export function TokenList({ tokens, inputIds, name, hideEndOfWord = false }) {
-	const tokenElements = useMemo(() => {
-		return tokens.map((token, i) => {
-			const hasSpacePrefix = token.startsWith("Ġ");
-			const tokenStripped = hasSpacePrefix ? token.slice(1) : token;
-			const endOfWord = tokenStripped.indexOf("</w>");
-			const inputId = inputIds[i];
-			const tokenColor = `token-${i % 4}`;
-
-			if (endOfWord > 0) {
-				const tokenClean = tokenStripped.replace("</w>", "");
-
-				return (
-					<span
-						key={`token-${i}`}
-						title={inputId}
-						className={`token ${tokenColor}`}
-					>
-						{hasSpacePrefix && <span className="space-prefix">&nbsp;</span>}
-						<span className="token-text">{tokenClean}</span>
-						{!hideEndOfWord && (
-							<span className="end-of-word" title="End of word">
-								{"</w>"}
-							</span>
-						)}
-						<span className="space">&nbsp;</span>
-					</span>
-				);
-			}
-
-			return (
-				<span
-					key={`token-${i}`}
-					title={inputId}
-					className={`token ${tokenColor}`}
-				>
-					{hasSpacePrefix && <span className="space-prefix">&nbsp;</span>}
-					<span className="token-text">{tokenStripped}</span>
-				</span>
-			);
-		});
-	}, [tokens, inputIds, hideEndOfWord]);
-
+function Token({ piece, index }) {
+	const { text, blank, tokens } = piece;
+	const shade = index % 2 ? "token-b" : "token-a";
 	return (
-		<div className="tokens-container" data-tokenizer-name={name}>
-			{tokenElements}
-		</div>
+		<span
+			className={`token ${shade}${blank ? " blank" : ""}`}
+			title={tokens.map((t) => `${t.raw}  ${t.id}`).join("\n")}
+		>
+			{text}
+			{tokens.length > 1 && <sub>{tokens.length}</sub>}
+		</span>
 	);
 }
 
-// Utility function for HTML escaping, if needed
-export function escapeHTML(s) {
-	return s
-		.replace(/&/g, "&amp;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&apos;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;");
-}
+/** The prompt split into tokens, with a line where the model's limit falls. */
+export const TokenList = memo(function TokenList({
+	prompt,
+	pieces,
+	max,
+	chunk,
+}) {
+	let index = 0;
+	let position = 0;
+
+	const draw = (piece) => {
+		const gap = prompt.slice(position, piece.start);
+		position = Math.max(position, piece.end);
+		const i = index++;
+		return (
+			<Fragment key={i}>
+				{gap}
+				<Token piece={piece} index={i} />
+			</Fragment>
+		);
+	};
+
+	return (
+		<p className="tokens">
+			{splitByLimit(pieces, { max, chunk }).map((segment, i) => {
+				const drawn = segment.pieces.map(draw);
+				return (
+					// biome-ignore lint/suspicious/noArrayIndexKey: segments are positions in the prompt
+					<Fragment key={i}>
+						{i > 0 && (
+							<span className="limit">{limitLabel(max * i, segment.over)}</span>
+						)}
+						{segment.over ? <s>{drawn}</s> : drawn}
+					</Fragment>
+				);
+			})}
+		</p>
+	);
+});

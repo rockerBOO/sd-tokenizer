@@ -1,241 +1,110 @@
-use tokenizers::ModelWrapper::{self, BPE};
-use tokenizers::{Encoding, Tokenizer};
+mod load;
+
+use tokenizers::{DecodeOptions, EncodeOptions, Tokenizer};
 use wasm_bindgen::prelude::*;
-use web_sys::{console, js_sys};
+
+fn to_js_error(error: impl std::fmt::Display) -> JsError {
+    JsError::new(&error.to_string())
+}
+
+fn encode(
+    tokenizer: &Tokenizer,
+    text: &str,
+    add_special_tokens: bool,
+) -> tokenizers::Result<EncodingWasm> {
+    // Files can carry settings for batching. Obeying them would change the count.
+    let options = EncodeOptions::default()
+        .with_add_special_tokens(add_special_tokens)
+        .without_padding()
+        .without_truncation();
+    let encodings = tokenizer.encode(text, &options).wait()?;
+    let ids: Vec<u32> = encodings.iter().flat_map(|e| e.ids()).copied().collect();
+    let tokens = tokenizer.decode_tokens(&ids, &DecodeOptions::keep_specials());
+    Ok(EncodingWasm { ids, tokens })
+}
 
 #[wasm_bindgen]
 pub struct SDTokenizer {
-    tokenizer: Tokenizer,
+    loaded: load::Loaded,
 }
 
 #[wasm_bindgen]
 impl SDTokenizer {
     #[wasm_bindgen(constructor)]
-    pub fn from_buffer(json: &[u8]) -> SDTokenizer {
-        SDTokenizer {
-            tokenizer: Tokenizer::from_bytes(json)
-                .map_err(|e| console::error_1(&format!("Error: {:?}", e).into()))
-                .unwrap(),
-        }
+    pub fn from_buffer(json: Vec<u8>) -> Result<SDTokenizer, JsError> {
+        let loaded = load::from_bytes(json).map_err(to_js_error)?;
+        Ok(SDTokenizer { loaded })
     }
 
-    pub fn encode(&self, text: &str, add_special_tokens: bool) -> EncodingWasm {
-        EncodingWasm {
-            encoding: self
-                .tokenizer
-                .encode(text, add_special_tokens)
-                .map_err(|e| console::error_1(&format!("Error: {:?}", e).into()))
-                .unwrap(),
-        }
+    #[wasm_bindgen(getter)]
+    pub fn byte_level(&self) -> bool {
+        self.loaded.byte_level
     }
 
-    pub fn end_of_word_suffix(&self) -> ModelWasm {
-        ModelWasm {
-            model: self.tokenizer.get_model().to_owned(),
-        }
+    #[wasm_bindgen(getter)]
+    pub fn continuing_prefix(&self) -> Option<String> {
+        self.loaded.continuing_prefix.clone()
+    }
+
+    pub fn encode(&self, text: &str, add_special_tokens: bool) -> Result<EncodingWasm, JsError> {
+        encode(&self.loaded.tokenizer, text, add_special_tokens).map_err(to_js_error)
     }
 }
 
 #[wasm_bindgen]
 pub struct EncodingWasm {
-    encoding: Encoding,
+    ids: Vec<u32>,
+    tokens: Vec<String>,
 }
 
 #[wasm_bindgen]
 impl EncodingWasm {
     #[wasm_bindgen(getter = input_ids)]
-    pub fn get_ids(&self) -> js_sys::Uint32Array {
-        self.encoding.get_ids().into()
+    pub fn get_ids(&self) -> Vec<u32> {
+        self.ids.clone()
     }
 
     #[wasm_bindgen(getter = tokens)]
-    pub fn get_tokens(&self) -> js_sys::Array {
-        self.encoding
-            .get_tokens()
-            .iter()
-            .map(|x| js_sys::JsString::from(x.as_str()))
-            .collect()
-    }
-}
-
-#[wasm_bindgen]
-pub struct ModelWasm {
-    model: ModelWrapper,
-}
-
-#[wasm_bindgen]
-impl ModelWasm {
-    #[wasm_bindgen(getter = end_of_word_suffix)]
-    pub fn get_end_of_word_suffix(&self) -> js_sys::JsString {
-        match &self.model {
-            BPE(v) => js_sys::JsString::from(
-                v.end_of_word_suffix
-                    .to_owned()
-                    .unwrap_or("invalid".to_string()),
-            ),
-            _ => {
-                console::error_1(&"Error: Unmatched end of word suffix".to_string().into());
-                js_sys::JsString::from("invalid")
-            }
-        }
+    pub fn get_tokens(&self) -> Vec<String> {
+        self.tokens.clone()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use tokenizers::Tokenizer;
+    use super::{encode, load};
 
-    fn create_test_tokenizer_json() -> Vec<u8> {
-        // Use a minimal BPE tokenizer JSON for testing
-        r#"{
-            "model": {
-                "type": "BPE",
-                "dropout": null,
-                "unk_token": null,
-                "continuing_subword_prefix": null,
-                "end_of_word_suffix": "</w>",
-                "vocab": {
-                    "hello": 0,
-                    "world": 1,
-                    "test": 2
-                },
-                "merges": []
-            },
-            "pre_tokenizer": null,
-            "post_processor": null,
-            "decoder": null,
-            "normalizer": null
-        }"#
-        .as_bytes()
-        .to_vec()
-    }
-
-    #[test]
-    fn test_tokenizer_creation() {
-        let json = create_test_tokenizer_json();
-        let result = std::panic::catch_unwind(|| Tokenizer::from_bytes(&json));
-
-        assert!(result.is_ok());
-        let tokenizer = result.unwrap();
-        assert!(tokenizer.is_ok());
-    }
-
-    #[test]
-    fn test_basic_encoding() {
-        let json = create_test_tokenizer_json();
-        let tokenizer = Tokenizer::from_bytes(&json).unwrap();
-        let encoding = tokenizer.encode("hello", false);
-
-        // Test that encoding completes without error
-        assert!(encoding.is_ok());
-        let encoding = encoding.unwrap();
-
-        // Verify encoding structure
-        assert_eq!(encoding.get_ids().len(), encoding.get_tokens().len());
-    }
-
-    #[test]
-    fn test_end_of_word_suffix() {
-        let json = create_test_tokenizer_json();
-        let tokenizer = Tokenizer::from_bytes(&json).unwrap();
-        let model = tokenizer.get_model();
-
-        match model {
-            tokenizers::ModelWrapper::BPE(bpe) => {
-                assert_eq!(bpe.end_of_word_suffix, Some("</w>".to_string()));
-            }
-            _ => panic!("Expected BPE model"),
+    const JSON: &str = r#"{
+        "version": "1.0",
+        "truncation": { "direction": "Right", "max_length": 1, "strategy": "LongestFirst", "stride": 0 },
+        "padding": null,
+        "added_tokens": [],
+        "normalizer": null,
+        "pre_tokenizer": { "type": "Whitespace" },
+        "post_processor": null,
+        "decoder": null,
+        "model": {
+            "type": "WordLevel",
+            "unk_token": "[UNK]",
+            "vocab": { "[UNK]": 0, "hello": 1, "world": 2 }
         }
-    }
-}
+    }"#;
 
-#[cfg(test)]
-mod wasm_tests {
-    use super::*;
-    use wasm_bindgen_test::*;
-
-    wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
-
-    fn create_wasm_test_tokenizer() -> SDTokenizer {
-        let json = r#"{
-            "model": {
-                "type": "BPE",
-                "dropout": null,
-                "unk_token": null,
-                "continuing_subword_prefix": null,
-                "end_of_word_suffix": "</w>",
-                "vocab": {
-                    "hello": 0,
-                    "world": 1,
-                    "test": 2,
-                    " ": 3,
-                    "!": 4
-                },
-                "merges": []
-            },
-            "pre_tokenizer": null,
-            "post_processor": null,
-            "decoder": null,
-            "normalizer": null
-        }"#
-        .as_bytes();
-
-        SDTokenizer::from_buffer(json)
+    #[test]
+    fn loads_a_tokenizer_file() {
+        assert!(load::from_bytes(JSON.into()).is_ok());
     }
 
-    #[wasm_bindgen_test]
-    fn test_wasm_tokenizer_creation() {
-        let _tokenizer = create_wasm_test_tokenizer();
+    #[test]
+    fn rejects_a_file_that_is_not_a_tokenizer() {
+        assert!(load::from_bytes(b"nope".into()).is_err());
     }
 
-    #[wasm_bindgen_test]
-    fn test_wasm_encoding() {
-        let tokenizer = create_wasm_test_tokenizer();
-        let encoding = tokenizer.encode("hello", false);
-
-        let ids = encoding.get_ids();
-        let tokens = encoding.get_tokens();
-
-        // Verify JS types work correctly
-        assert_eq!(ids.length(), tokens.length());
-    }
-
-    #[wasm_bindgen_test]
-    fn test_wasm_encoding_with_special_tokens() {
-        let tokenizer = create_wasm_test_tokenizer();
-        let encoding_without = tokenizer.encode("hello", false);
-        let encoding_with = tokenizer.encode("hello", true);
-
-        // Both should work without error - just verify they return arrays
-        assert!(js_sys::Array::is_array(&encoding_without.get_tokens()));
-        assert!(js_sys::Array::is_array(&encoding_with.get_tokens()));
-    }
-
-    #[wasm_bindgen_test]
-    fn test_wasm_end_of_word_suffix() {
-        let tokenizer = create_wasm_test_tokenizer();
-        let model = tokenizer.end_of_word_suffix();
-        let suffix = model.get_end_of_word_suffix();
-
-        // Verify JS string conversion works
-        let suffix_string = suffix.as_string();
-        assert!(suffix_string.is_some());
-        assert_eq!(suffix_string.unwrap(), "</w>");
-    }
-
-    #[wasm_bindgen_test]
-    fn test_wasm_js_types() {
-        let tokenizer = create_wasm_test_tokenizer();
-        let encoding = tokenizer.encode("test", false);
-
-        let ids = encoding.get_ids();
-        let tokens = encoding.get_tokens();
-
-        // Test that JS array methods are available
-        assert!(js_sys::Array::is_array(&tokens));
-
-        // Test Uint32Array
-        use js_sys::Uint32Array;
-        assert!(ids.is_instance_of::<Uint32Array>());
+    #[test]
+    fn ids_and_tokens_match_and_ignore_truncation_in_the_file() {
+        let tokenizer = load::from_bytes(JSON.into()).unwrap().tokenizer;
+        let encoding = encode(&tokenizer, "hello world there", false).unwrap();
+        assert_eq!(encoding.ids, [1, 2, 0]);
+        assert_eq!(encoding.tokens, ["hello", "world", "[UNK]"]);
     }
 }

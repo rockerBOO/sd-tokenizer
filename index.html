@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Informs you about how your prompt/words gets turned into tokens, privately in your browser. For Diffusion models like Stable Diffusion, Flux, Pixart"
+      content="See how image and video models split your prompt into tokens, and whether it fits their limit."
     />
 
     <link
@@ -34,21 +34,22 @@
         <h3>Notes</h3>
         <h4>End of word character &lt;/w&gt;</h4>
         <p>
-          End of word character (&lt;/w&gt;) is part of the token to represent a
-          token that is at the end of the word. This is different than if it was
-          at the start of word, or in the middle of a word. Used in CLIP
-          tokenizer.
+          End of word character (&lt;/w&gt;) is part of a token that ends a
+          word. A token without it carries on into the next token. Used in the
+          CLIP tokenizer.
         </p>
-        <h4>Start of word character ▁</h4>
+        <h4>Space characters ▁ and Ġ</h4>
         <p>
-          Start of word character (▁) is part of the token to represent a token
-          that is at the start of the word. This is different than if it was at
-          the end of word, or in the middle of a word. Used in T5 tokenizer.
+          Most other tokenizers mark the space before a word instead of its end.
+          A token without the mark usually carries on from the token before it.
+          T5, UMT5 and Gemma use ▁. Qwen, Llama and Mistral use Ġ.
         </p>
         <h4>Token highlighting</h4>
         <p>
-          Tokens have alternating background colors to represent how the words
-          can be broken up as tokens.
+          Tokens have alternating background colors to show where one ends and the
+          next begins. A small number after a character means it takes that many
+          tokens. Hover over a token to see how the tokenizer spells it, and its
+          id.
         </p>
         <h4>How do we get the tokens?</h4>
         <p>
@@ -60,193 +61,59 @@
           tokenizer.json from the relevant text encoder. These tokens are the
           same that are used when prompting diffusion models.
         </p>
-        <h4 id="limit-for-tokens-in-stable-diffusion">
-          What is the limit for tokens in Stable Diffusion?
-        </h4>
+        <h4>What is the limit for tokens in Stable Diffusion?</h4>
         <p>
-          Tokens are limited to 77 in CLIP Text Encoder models. 2 tokens are
-          used to indicate the start and stop of the text input, leaving us with
-          75 tokens to be used in prompting.
+          Stable Diffusion 1.x, 2.x and XL read your prompt with CLIP, which
+          takes 77 tokens at a time. 2 of those mark the start and end, leaving 75 for
+          your prompt.
         </p>
-
         <p>
-          To get around this limitation we can concatenate our tokens into
-          smaller pieces. If we have 120 tokens, we can split it at 75 tokens
-          and put the remaining 45 tokens in another.
+          Many image tools get around this by splitting longer prompts into
+          chunks of up to 75. A prompt of 120 tokens becomes:
         </p>
-
         <p>[75 tokens, 45 tokens]</p>
-
         <p>
-          To prevent splitting at 75 tokens, image generation tools may have a
-          way to set a BREAK point. This allows you to control where the break
-          happens and create complete prompts.
+          The split can land in the middle of an idea, so some tools let you
+          choose where it happens:
         </p>
-
-        <p>Example (a1111 webui):</p>
-        <pre><code>a large dog BREAK a small cat</code></pre>
-        <h4>
-          What is the limit for tokens using Pixart or Flux models with T5xxl?
-        </h4>
+        <dl>
+          <dt>A1111, Forge and SD.Next</dt>
+          <dd><code>a large dog BREAK a small cat</code></dd>
+          <dt>SwarmUI</dt>
+          <dd><code>a large dog &lt;break&gt; a small cat</code></dd>
+          <dt>InvokeAI</dt>
+          <dd><code>("a large dog", "a small cat").and()</code></dd>
+          <dt>ComfyUI</dt>
+          <dd>
+            Use a CLIP Text Encode node for each part and join them with
+            Conditioning (Concat).
+          </dd>
+        </dl>
+        <h4>What is the limit for tokens in other models?</h4>
         <p>
-          Tokens are limited to the max of 512 for the T5xxl model. The CLIP
-          component will reflect the
-          <a href="#limit-for-tokens-in-stable-diffusion"
-            >similar limit as Stable Diffusion</a
-          >
-          of 75 tokens.
+          It depends on the model, as listed in the table below. Newer models
+          like Qwen-Image 2.1, Krea 2 and FLUX.3 Klein read your prompt with a
+          language model instead of CLIP. They take about 500 tokens or more, so most
+          prompts fit without splitting.
         </p>
         <h4>How is it private? Can anyone see what I'm looking up?</h4>
         <p>
-          The tokenizer runs privately in your browser. Communications are
-          limited to your browser and no connections/servers are used.
+          Your prompt stays in your browser, and so do images you download. Tokenizer files are downloaded from
+          Hugging Face, which can see which files you request.
         </p>
 
         <h4>How much bandwidth does this use?</h4>
         <p>
-          Loading tokenizers are around 2-3MB and are loaded into cache for
-          further runs.
+          Each tokenizer is a 1–32 MB download the first time you use it. Your
+          browser keeps it for 7 days.
         </p>
 
-        <h4>What tokenizers are each model using?</h4>
+        <h4>What text encoders are each model using?</h4>
         <p>
-          The tokenizers are usually associated with the text encoder model.
-          Below is the associated text encoder which is assocated with a
+          Each model has one or more text encoders, and each text encoder has a
           tokenizer.
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>Model source</th>
-              <th>Text Encoder source</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">SD1</th>
-              <td>runwayml/stable-diffusion-v1-5</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/B (openai/clip-vit-base-patch32)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">SD2</th>
-              <td>stabilityai/stable-diffusion-2-1</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/B (openai/clip-vit-base-patch32)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">SDXL</th>
-              <td>stabilityai/stable-diffusion-xl-base-1.0</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/L (openai/clip-vit-large-patch14)</li>
-                  <li>
-                    OpenCLIP ViT/bigG (laion/CLIP-ViT-bigG-14-laion2B-39B-b160k)
-                  </li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">SD3</th>
-              <td>stabilityai/stable-diffusion-3.5-large</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/L (openai/clip-vit-large-patch14)</li>
-                  <li>
-                    OpenCLIP ViT/bigG (laion/CLIP-ViT-bigG-14-laion2B-39B-b160k)
-                  </li>
-                  <li>T5xxl (google/t5-v1_1-xxl)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux</th>
-              <td>black-forest-labs/FLUX.1-schnell</td>
-              <td>
-                <ul>
-                  <li>CLIP ViT/L (openai/clip-vit-large-patch14)</li>
-                  <li>T5xxl (google/t5-v1_1-xxl)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux2</th>
-              <td>black-forest-labs/FLUX.2-dev</td>
-              <td>
-                <ul>
-                  <li>Mistral Small 3.1 (mistralai/Mistral-Small-3.1-24B-Base-2503)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux2 Klein 9B</th>
-              <td>black-forest-labs/FLUX.2-klein-9B</td>
-              <td>
-                <ul>
-                  <li>Qwen3 8B (Qwen/Qwen3-8B)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Flux2 Klein 4B</th>
-              <td>black-forest-labs/FLUX.2-klein-4B</td>
-              <td>
-                <ul>
-                  <li>Qwen3 4B (Qwen/Qwen3-4B)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Pixart</th>
-              <td>PixArt-alpha/PixArt-XL-2-1024-MS</td>
-              <td>
-                <ul>
-                  <li>T5xxl (google/t5-v1_1-xxl)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Ideogram 4</th>
-              <td></td>
-              <td>
-                <ul>
-                  <li>Qwen3-VL 8B (Qwen/Qwen3-VL-8B-Instruct)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Qwen Image</th>
-              <td>Qwen/Qwen-Image</td>
-              <td>
-                <ul>
-                  <li>Qwen2.5-VL 7B (Qwen/Qwen2.5-VL-7B-Instruct)</li>
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Z-Image</th>
-              <td>Tongyi-MAI/Z-Image-Turbo</td>
-              <td>
-                <ul>
-                  <li>Qwen3 4B (Qwen/Qwen3-4B)</li>
-                </ul>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </aside>
-      <aside>
-        <p>
-          Some models use a tokenizer in another repository like T5 models refer
-          to <code>google-t5/t5-small</code> for the tokenizer.
-        </p>
+        <div id="model-table"></div>
       </aside>
     </article>
 
@@ -264,7 +131,7 @@
 
           <li>
             <a href="https://lora-inspector.rocker.boo">LoRA Inspector</a> -
-            Inspector your LoRA models with metadata and tensor analysis.
+            Inspect your LoRA models with metadata and tensor analysis.
           </li>
           <li>
             Tokenizers source:

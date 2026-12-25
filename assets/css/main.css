@@ -4,7 +4,15 @@
 	--accent-bg-color: #063a35;
 	--accent-fg-color: #b0fff0;
 	--accent-color: #08f7ca;
-	--aside-bg-color: #112c2f;
+	--muted-color: #8fb0a6;
+	--line-color: #21413f;
+	--stripe-color: #10211f;
+	--field-line-color: #55736d;
+	--warn-color: #ffb86b;
+
+	/* Neighbouring tokens differ in brightness, so they stay apart without colour vision. */
+	--token-a: #063a35;
+	--token-b: #17806f;
 	--sans-serif:
 		ui-rounded, "Hiragino Maru Gothic ProN", quicksand, comfortaa, manjari,
 		"Arial Rounded MT", "Arial Rounded MT Bold", calibri, source-sans-pro,
@@ -63,36 +71,114 @@ button {
 	cursor: pointer;
 }
 
-button:hover,
-button:focus {
-	background-color: gray;
+button:hover {
+	background-color: #0d4b45;
 }
 
+button:disabled {
+	background-color: var(--line-color);
+	color: var(--muted-color);
+	cursor: default;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent-color);
+	outline-offset: 2px;
+}
+
+button,
+input,
+textarea {
+	font-family: inherit;
+	font-size: 1rem;
+}
+
+input,
 textarea {
 	width: 100%;
-	padding: 0.7em;
-	font-size: 1em;
-	font-family: var(--monospace);
+	padding: 0.55em 0.7em;
 	background-color: transparent;
-	border: 0.15em solid gray;
+	border: 1px solid var(--field-line-color);
 	border-radius: 0.2em;
 	color: var(--fg-color);
 }
 
-textarea:focus {
-	box-shadow: 0 0 0.2em black;
-	outline: 0.1em solid var(--accent-color);
-	outline-offset: 0.2em;
+textarea {
+	font-size: 1.1rem;
+	line-height: 1.5;
+	resize: vertical;
 }
 
-table {
-	background-color: var(--accent-bg-color);
+footer,
+code {
+	overflow-wrap: anywhere;
+	white-space: normal;
 }
 
-th,
-td {
-	background-color: var(--bg-color);
-	padding: 0.5em;
+.model-table {
+	width: 100%;
+	border-collapse: collapse;
+	line-height: 1.4;
+}
+
+.model-table th,
+.model-table td {
+	padding: 0.5em 0.75em;
+	border: 0;
+	text-align: left;
+	vertical-align: baseline;
+}
+
+.model-table td {
+	overflow-wrap: anywhere;
+}
+
+.model-table thead th {
+	vertical-align: bottom;
+	font-weight: normal;
+}
+
+/* One band per model, so its tokenizers stay together. */
+.model-table tbody:nth-of-type(odd) {
+	background-color: var(--stripe-color);
+}
+
+.model-table tr + tr td {
+	padding-top: 0;
+}
+
+.model-table small {
+	display: block;
+	font-size: 0.85em;
+}
+
+.model-table .number {
+	text-align: right;
+}
+
+.model-table td.number {
+	font-family: var(--monospace);
+	overflow-wrap: normal;
+}
+
+.model-table .number small {
+	font-family: var(--sans-serif);
+}
+
+@media (max-width: 480px) {
+	.model-table {
+		font-size: 0.75em;
+	}
+
+	.model-table th,
+	.model-table td {
+		padding-right: 0.25em;
+		padding-left: 0.25em;
+	}
+}
+
+dd {
+	margin-bottom: 0.5em;
 }
 
 td ul {
@@ -106,7 +192,7 @@ td ul {
 }
 
 body > article {
-	margin-top: 40vh;
+	margin-top: 5rem;
 	margin-right: auto;
 	margin-left: auto;
 	max-width: 100%;
@@ -133,135 +219,202 @@ body > article {
 }
 
 @media (width >= 80rem) {
-  .container {
-    max-width: 75rem;
-  }
+	.container {
+		max-width: 75rem;
+	}
 
 	body > article {
-    max-width: 75rem;
+		max-width: 75rem;
 	}
 }
 
 @media (width >= 96rem) {
-  .container {
-    max-width: 90rem;
-  }
+	.container {
+		max-width: 90rem;
+	}
 
 	body > article {
-    max-width: 90rem;
+		max-width: 90rem;
 	}
 }
 
-.metadata {
+.tokenizer {
 	display: grid;
-	grid-auto-flow: column;
-	gap: 1em;
-	justify-content: left;
-	margin: 1em 0;
+	grid-template-columns: 14rem minmax(0, 1fr);
+	gap: 2.5rem;
+	align-items: start;
+	margin-top: 1.25rem;
+	font-size: 1rem;
 }
 
-.metadata > * {
-	background-color: var(--aside-bg-color);
-	color: var(--accent-fg-color);
-	width: 8em;
-	padding: 1em;
-	border-radius: 0.2em;
+.tokenizer p {
+	margin: 0.4rem 0;
+	color: var(--muted-color);
 }
 
-#models {
-	display: grid;
-	gap: 1em;
-	grid-template-columns: repeat(auto-fit, minmax(4em, 1fr));
-	margin: 0.5em 0;
+.tokenizer label {
+	display: block;
+	margin-bottom: 0.4rem;
+	font-weight: 600;
 }
 
-#models button.selected {
+.models h2 {
+	margin: 1.1rem 0 0.25rem;
+	color: var(--muted-color);
+	font-size: 0.9rem;
+}
+
+.models ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.models li button {
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+	background: none;
+	color: var(--fg-color);
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.models li button:hover {
+	background-color: var(--line-color);
+}
+
+.models li button[aria-pressed="true"] {
 	background-color: var(--accent-color);
 	color: var(--accent-bg-color);
-	animation: glow-up 1000ms ease-out;
+	font-weight: 600;
 }
 
-.number {
-	display: grid;
-	justify-content: center;
-	text-align: center;
-	font-size: 0.9em;
+.repo {
+	margin-top: 1.5rem;
 }
 
-.number span {
-	font-size: 2em;
+.repo > div {
+	display: flex;
+	gap: 0.5rem;
 }
 
 .controls {
 	display: flex;
-	gap: 1em;
-	margin: 0.5em 0;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin: 0.5rem 0;
 }
 
-.input-ids-list {
-	font-family: var(--monospace);
+.encoder {
+	margin-top: 2rem;
 }
 
-.tokens-list {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-	font-size: 1.5em;
+.encoder header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1rem;
+	align-items: baseline;
+	justify-content: space-between;
 }
 
-#results {
-	display: grid;
-	gap: 6em;
-	margin-bottom: 6em;
+.encoder h2 {
+	font-size: 1.15rem;
+	overflow-wrap: anywhere;
 }
 
-.tokenizer-model::before {
-	content: "tokenizer: ";
+.result-side {
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
 }
 
-.token-0 {
-	background-color: hsl(289deg 99% 50% / 40%);
+.icon-button {
+	display: inline-flex;
+	padding: 0.5rem;
 }
 
-.token-1 {
-	background-color: hsl(168deg 99% 45% / 40%);
+.count {
+	font-size: 1.15rem;
+	font-variant-numeric: tabular-nums;
 }
 
-.token-2 {
-	background-color: hsl(53deg 99% 60% / 40%);
-}
-
-.token-3 {
-	background-color: hsl(0deg 99% 55% / 40%);
-}
-
-.end-of-word {
-	display: none;
-	opacity: 0.2;
-	font-family: var(--monospace);
+.tokenizer .tokens {
+	margin: 0.6rem 0;
+	color: var(--fg-color);
+	font-size: 1.25rem;
+	line-height: 1.9;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .token {
-	color: #81ffb8;
-	white-space: pre;
-	display: inline-block;
-}
-
-.token > span {
+	padding: 0.12em 0.1em;
+	border-radius: 0.15em;
 	color: white;
 }
 
+.token + .token {
+	margin-left: 2px;
+}
 
-@keyframes glow-up {
-	0% {
-		box-shadow: 0 0 0 transparent;
+.token-a {
+	background-color: var(--token-a);
+}
+
+.token-b {
+	background-color: var(--token-b);
+}
+
+.token sub {
+	margin-left: 0.15em;
+	font-size: 0.6em;
+}
+
+s .token {
+	background: none;
+	color: var(--muted-color);
+	text-decoration: line-through;
+}
+
+.limit {
+	display: block;
+	margin: 0.4rem 0;
+	border-top: 1px solid var(--warn-color);
+	color: var(--warn-color);
+	font-size: 0.85rem;
+	line-height: 1.6;
+}
+
+.count.over,
+.tokenizer .error {
+	color: var(--warn-color);
+}
+
+.tokenizer .ids {
+	font-family: var(--monospace);
+	font-size: 0.85rem;
+	overflow-wrap: anywhere;
+}
+
+summary {
+	width: fit-content;
+	color: var(--muted-color);
+	cursor: pointer;
+}
+
+@media (width < 48rem) {
+	.tokenizer {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
 	}
 
-	20% {
-		box-shadow: 0 0 2em var(--accent-fg-color);
+	.model-list {
+		max-height: 11rem;
+		overflow: auto;
+		border-bottom: 1px solid var(--line-color);
 	}
 
-	100% {
-		box-shadow: 0 0 0 transparent;
+	.repo {
+		margin-top: 1rem;
 	}
 }
