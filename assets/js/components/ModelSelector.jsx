@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { MODELS } from "../catalog";
 
+// Spaces are ignored, so "sd xl" and "sdxl" both work.
+const searchable = (text) => text.toLowerCase().replaceAll(/\s/g, "");
+
 export function ModelSelector({ selected, added, onSelect }) {
 	const [search, setSearch] = useState("");
-	const query = search.trim().toLowerCase();
+	const query = searchable(search);
 	const groups = [
 		["Image", MODELS.filter((m) => m.kind === "Image")],
 		["Video", MODELS.filter((m) => m.kind === "Video")],
@@ -11,7 +14,11 @@ export function ModelSelector({ selected, added, onSelect }) {
 	]
 		.map(([title, models]) => [
 			title,
-			models.filter((m) => m.name.toLowerCase().includes(query)),
+			models.filter(
+				({ name }) =>
+					searchable(name).includes(query) ||
+					searchable(name.replace("Stable Diffusion", "SD")).includes(query),
+			),
 		])
 		.filter(([, models]) => models.length > 0);
 

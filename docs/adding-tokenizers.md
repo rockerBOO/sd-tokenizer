@@ -111,7 +111,7 @@ If the model never cuts a prompt off, use `null` for `max`, as Qwen-Image 2.1 do
 
 ## 5. Add the model
 
-Add one line to `MODELS`, using `image` or `video`:
+Add one line anywhere in `MODELS`, using `image` or `video`. The page sorts them by name:
 
 ```js
 image("Krea 2", plain("qwen3-vl-4b", 512, "krea2/pipeline_krea2.py")),
@@ -125,7 +125,7 @@ Then add its page to `MODEL_REPOS`, under exactly the same name:
 
 Text encoders that share a tokenizer go in one entry, because they get the same tokens:
 
-- Used together, as in SDXL: `clipChunk(["clip-l", "clip-g"])`
+- Used together, as in Stable Diffusion XL: `clipChunk(["clip-l", "clip-g"])`
 - A different one for each version, as in FLUX.2 Klein:
   `chat({ "4B": "qwen3-4b", "9B": "qwen3-8b" }, 512, "flux2/pipeline_flux2_klein.py")`
 

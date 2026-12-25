@@ -312,7 +312,7 @@ body > article {
 .encoder header {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 1rem;
+	gap: 0.35rem 1rem;
 	align-items: baseline;
 	justify-content: space-between;
 }
@@ -320,6 +320,17 @@ body > article {
 .encoder h2 {
 	font-size: 1.15rem;
 	overflow-wrap: anywhere;
+}
+
+.result-side {
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.icon-button {
+	display: inline-flex;
+	padding: 0.5rem;
 }
 
 .count {

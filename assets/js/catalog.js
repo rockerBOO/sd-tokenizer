@@ -198,9 +198,9 @@ const video = (name, ...encoders) => ({
 
 // Where each model's name links to. Mochi 1's official repo is no longer public.
 const MODEL_REPOS = {
-	"SD 1.x / 2.x": "stable-diffusion-v1-5/stable-diffusion-v1-5",
-	SDXL: "stabilityai/stable-diffusion-xl-base-1.0",
-	"SD 3.5": "stabilityai/stable-diffusion-3.5-large",
+	"Stable Diffusion 1.x / 2.x": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+	"Stable Diffusion XL": "stabilityai/stable-diffusion-xl-base-1.0",
+	"Stable Diffusion 3.5": "stabilityai/stable-diffusion-3.5-large",
 	"FLUX.1": "black-forest-labs/FLUX.1-dev",
 	"FLUX.2 dev": "black-forest-labs/FLUX.2-dev",
 	"FLUX.2 Klein": "black-forest-labs/FLUX.2-klein-4B",
@@ -228,11 +228,15 @@ const MODEL_REPOS = {
 	CogVideoX: "zai-org/CogVideoX-5b",
 };
 
+// Shown in alphabetical order, whatever the order here.
 export const MODELS = [
-	image("SD 1.x / 2.x", clipChunk({ "1.x": "clip-l", "2.x": "clip-h" })),
-	image("SDXL", clipChunk(["clip-l", "clip-g"])),
 	image(
-		"SD 3.5",
+		"Stable Diffusion 1.x / 2.x",
+		clipChunk({ "1.x": "clip-l", "2.x": "clip-h" }),
+	),
+	image("Stable Diffusion XL", clipChunk(["clip-l", "clip-g"])),
+	image(
+		"Stable Diffusion 3.5",
 		clipCut(["clip-l", "clip-g"]),
 		t5(256, "stable_diffusion_3/pipeline_stable_diffusion_3.py"),
 	),
@@ -322,7 +326,10 @@ export const MODELS = [
 	video("LTX-Video", t5(128, "ltx/pipeline_ltx.py")),
 	video("CogVideoX", t5(226, "cogvideo/pipeline_cogvideox.py")),
 	video("Mochi 1", t5(256, "mochi/pipeline_mochi.py")),
-];
+].sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+const DEFAULT_MODEL = "Stable Diffusion 1.x / 2.x";
 
 export const findModel = (name) =>
-	MODELS.find((m) => m.name === name) ?? MODELS[0];
+	MODELS.find((m) => m.name === name) ??
+	MODELS.find((m) => m.name === DEFAULT_MODEL);

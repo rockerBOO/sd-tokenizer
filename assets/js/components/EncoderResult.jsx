@@ -8,13 +8,14 @@ function loadingText(bytes, mb) {
 	return `Downloading ${Math.min(received, mb).toFixed(1)} of ${mb.toFixed(1)} MB`;
 }
 
-/** What one tokenizer makes of the prompt. `state` comes from client.js. */
+/** What one tokenizer makes of the prompt. `state` comes from client.js. Children go beside the count. */
 export function EncoderResult({
 	modelName,
 	encoder,
 	tokenizer,
 	state,
 	onRetry,
+	children,
 }) {
 	const { max, chunk, template } = encoder;
 	const ready = state.status === "ready";
@@ -24,11 +25,14 @@ export function EncoderResult({
 		<section className="encoder">
 			<header>
 				<h2>{encoderName(encoder)}</h2>
-				{ready && (
-					<span className={isCutOff(count, encoder) ? "count over" : "count"}>
-						{countLabel(count, encoder)}
-					</span>
-				)}
+				<div className="result-side">
+					{ready && (
+						<span className={isCutOff(count, encoder) ? "count over" : "count"}>
+							{countLabel(count, encoder)}
+						</span>
+					)}
+					{children}
+				</div>
 			</header>
 			{state.status === "loading" && (
 				<p>{loadingText(state.bytes, tokenizer.mb)}</p>

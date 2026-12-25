@@ -29,7 +29,7 @@ for (const saved of [null, "SD1"])
 	test(`starts on the first model when the saved one is ${saved}`, async ({ page }) => {
 		if (saved) await page.addInitScript((m) => localStorage.setItem("selected-model", m), saved);
 		await page.goto("/");
-		await expect(model(page, "SD 1.x / 2.x")).toHaveAttribute("aria-pressed", "true");
+		await expect(model(page, "Stable Diffusion 1.x / 2.x")).toHaveAttribute("aria-pressed", "true");
 		await prompt(page).fill("a dog");
 		await expect(results(page)).toContainText("2 of 75 tokens");
 		await expect(results(page).locator(".token")).toHaveText(["a", "dog"]);
@@ -53,9 +53,9 @@ test("a blank prompt has no tokens and no error", async ({ page }) => {
 	await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("SDXL continues in a new chunk", async ({ page }) => {
+test("Stable Diffusion XL continues in a new chunk", async ({ page }) => {
 	await page.goto("/");
-	await model(page, "SDXL").click();
+	await model(page, "Stable Diffusion XL").click();
 	await prompt(page).fill("dog ".repeat(76));
 	await expect(results(page)).toContainText("76 tokens in 2 chunks of 75");
 	await expect(results(page)).toContainText("75 tokens, new chunk");
@@ -116,7 +116,7 @@ test("added repos are listed on the next visit but not loaded", async ({ page })
 	const requested = [];
 	page.on("request", (r) => requested.push(r.url()));
 	await page.reload();
-	await expect(model(page, "SD 1.x / 2.x")).toHaveAttribute("aria-pressed", "true");
+	await expect(model(page, "Stable Diffusion 1.x / 2.x")).toHaveAttribute("aria-pressed", "true");
 	await expect(model(page, "a/four")).toBeVisible();
 	await expect(model(page, "a/two")).toBeVisible();
 	await expect(model(page, "a/one")).toHaveCount(0);
@@ -129,7 +129,7 @@ test("rejects a name that isn't a repo", async ({ page }) => {
 	await page.goto("/");
 	await addRepo(page, "../x");
 	await expect(page.getByText("Use owner/name, like Qwen/Qwen3-8B.")).toBeVisible();
-	await expect(model(page, "SD 1.x / 2.x")).toHaveAttribute("aria-pressed", "true");
+	await expect(model(page, "Stable Diffusion 1.x / 2.x")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a file that isn't a tokenizer gives an error, and others still work", async ({ page }) => {
@@ -138,7 +138,7 @@ test("a file that isn't a tokenizer gives an error, and others still work", asyn
 	await prompt(page).fill("a dog");
 	await addRepo(page, "a/bad");
 	await expect(page.getByRole("alert")).toContainText("This tokenizer couldn’t be loaded.");
-	await model(page, "SDXL").click();
+	await model(page, "Stable Diffusion XL").click();
 	await expect(results(page)).toContainText("2 of 75 tokens");
 });
 
@@ -199,7 +199,7 @@ test("works when the browser blocks storage", async ({ page }) => {
 	});
 	await page.goto("/");
 	await prompt(page).fill("a dog");
-	await model(page, "SDXL").click();
+	await model(page, "Stable Diffusion XL").click();
 	await expect(results(page)).toContainText("2 of 75 tokens");
 });
 
@@ -217,7 +217,7 @@ test("finds a model by name", async ({ page }) => {
 	await page.goto("/");
 	await page.getByLabel("Find a model").fill("flux");
 	await expect(model(page, "FLUX.2 Klein")).toBeVisible();
-	await expect(model(page, "SDXL")).toHaveCount(0);
+	await expect(model(page, "Stable Diffusion XL")).toHaveCount(0);
 	await page.getByLabel("Find a model").fill("zzz");
 	await expect(page.getByText("No model with that name.")).toBeVisible();
 });
@@ -239,7 +239,7 @@ test("the notes list every model with its text encoders and limit", async ({ pag
 	const cells = (n) => flux.getByRole("row").nth(n).locator("td");
 	await expect(cells(0)).toHaveText([/^CLIP/, "2.2", "75"]);
 	await expect(cells(1)).toHaveText([/^T5/, "1.4", "511"]);
-	await expect(table.getByRole("row", { name: "SDXL" })).toContainText("per chunk");
+	await expect(table.getByRole("row", { name: "Stable Diffusion XL" })).toContainText("per chunk");
 	await expect(table.getByRole("row", { name: "FLUX.2 Klein" })).toContainText("Qwen3-4B (4B)Qwen3-8B (9B)");
 	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("Qwen3-VL-4B");
 	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("4096");
@@ -261,7 +261,7 @@ test("model and text encoder names in the notes open Hugging Face in a new tab",
 	const flux = page.getByRole("table").getByRole("link", { name: "FLUX.1" });
 	await expect(flux).toHaveAttribute("href", "https://huggingface.co/black-forest-labs/FLUX.1-dev");
 	await expect(
-		page.getByRole("row", { name: "SDXL" }).getByRole("link", { name: "CLIP ViT-L" }),
+		page.getByRole("row", { name: "Stable Diffusion XL" }).getByRole("link", { name: "CLIP ViT-L" }),
 	).toHaveAttribute("href", "https://huggingface.co/openai/clip-vit-large-patch14");
 	for (const link of await links.all()) {
 		await expect(link).toHaveAttribute("target", "_blank");
@@ -269,13 +269,32 @@ test("model and text encoder names in the notes open Hugging Face in a new tab",
 	}
 });
 
+test("short names still find Stable Diffusion", async ({ page }) => {
+	await page.goto("/");
+	const search = page.getByLabel("Find a model");
+	for (const [typed, name] of [
+		["sdxl", "Stable Diffusion XL"],
+		["SD 3.5", "Stable Diffusion 3.5"],
+		["stable diffusion xl", "Stable Diffusion XL"],
+	]) {
+		await search.fill(typed);
+		await expect(page.locator(".model-list button")).toHaveText([name]);
+	}
+});
+
 test("downloads an image of the tokens", async ({ page }) => {
 	await page.goto("/");
 	const button = page.getByRole("button", { name: "Download image" });
-	await expect(button).toBeDisabled();
+	await expect(button).toBeHidden();
 	await model(page, "FLUX.1").click();
 	await prompt(page).fill("a dog");
 	await expect(button).toBeEnabled();
+	await expect(button).toHaveCount(1); // one image covers every text encoder
+	await expect(results(page).locator("header").first()).toContainText("tokens");
+	await expect(results(page).locator("header").first().getByRole("button")).toHaveAttribute(
+		"title",
+		"Download image",
+	);
 	const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
 	expect(download.suggestedFilename()).toBe("tokens-flux-1.png");
 	const png = readFileSync(await download.path());
@@ -320,7 +339,7 @@ test("a tokenizer that failed isn't downloaded again until asked", async ({ page
 	expect(downloads).toBe(1);
 	await page.getByRole("button", { name: "Try again" }).click();
 	await expect.poll(() => downloads).toBe(2);
-	await model(page, "SDXL").click();
+	await model(page, "Stable Diffusion XL").click();
 	await model(page, "a/bad").click();
 	await expect.poll(() => downloads).toBe(3);
 });

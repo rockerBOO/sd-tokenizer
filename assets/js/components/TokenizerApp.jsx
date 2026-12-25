@@ -7,6 +7,7 @@ import { encoderName } from "../labels";
 import { parseRepo } from "../repo";
 import { readSaved, save } from "../storage";
 import { EncoderResult } from "./EncoderResult";
+import { ImageButton } from "./ImageButton";
 import { ModelSelector } from "./ModelSelector";
 import { RepoField } from "./RepoField";
 
@@ -178,9 +179,6 @@ export default function TokenizerApp() {
 						<button type="button" onClick={() => setPrompt(EXAMPLE)}>
 							Show example
 						</button>
-						<button type="button" disabled={!canDownload} onClick={saveImage}>
-							Download image
-						</button>
 					</div>
 					{imageFailed && (
 						<p role="alert" className="error">
@@ -188,7 +186,7 @@ export default function TokenizerApp() {
 						</p>
 					)}
 					<div data-testid="results">
-						{model.encoders.map((encoder) => {
+						{model.encoders.map((encoder, i) => {
 							const key = encoder.tokenizer;
 							return (
 								<EncoderResult
@@ -198,7 +196,11 @@ export default function TokenizerApp() {
 									tokenizer={tokenizerFor(key)}
 									state={blank ? EMPTY : (states[key] ?? LOADING)}
 									onRetry={() => retry(key)}
-								/>
+								>
+									{i === 0 && !blank && (
+										<ImageButton disabled={!canDownload} onClick={saveImage} />
+									)}
+								</EncoderResult>
 							);
 						})}
 					</div>

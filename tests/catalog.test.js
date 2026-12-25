@@ -21,7 +21,7 @@ test("catalog size", () => {
 	expect(Object.keys(TOKENIZERS)).toHaveLength(10);
 });
 test.each([["SD1"], [null], ["nope"]])("findModel(%s) falls back", (n) =>
-	expect(findModel(n)).toBe(MODELS[0]));
+	expect(findModel(n).name).toBe("Stable Diffusion 1.x / 2.x"));
 test("findModel finds by name", () => expect(findModel("Wan 2").name).toBe("Wan 2"));
 test("every model has a Hugging Face repo, except Mochi 1, whose repo is gone", () => {
 	expect(MODELS.filter((m) => !m.repo).map((m) => m.name)).toEqual(["Mochi 1"]);
@@ -39,8 +39,12 @@ test("every encoder names the text encoders it stands for", () => {
 });
 test("names say whether text encoders are used together or depend on the version", () => {
 	const names = (model) => findModel(model).encoders.map(encoderName);
-	expect(names("SDXL")).toEqual(["CLIP ViT-L and OpenCLIP ViT-bigG"]);
+	expect(names("Stable Diffusion XL")).toEqual(["CLIP ViT-L and OpenCLIP ViT-bigG"]);
 	expect(names("FLUX.2 Klein")).toEqual(["Qwen3-4B or Qwen3-8B"]);
 	expect(names("FLUX.3 Klein")).toEqual(["Qwen3-VL-4B"]);
 	expect(encoderName({ tokenizer: "a/b", max: null })).toBe("a/b");
+});
+test("models are in alphabetical order", () => {
+	const names = MODELS.map((m) => m.name.toLowerCase());
+	expect(names).toEqual([...names].sort());
 });
