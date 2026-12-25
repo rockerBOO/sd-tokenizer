@@ -96,6 +96,8 @@ end tokens, or wraps the prompt in a template, because that decides which helper
 | `plain(tokenizer, max, pipeline)` | The limit covers only the prompt. Subtract any start or end tokens yourself |
 | `chat(tokenizer, max, pipeline)` | The model's own instructions count against the limit too |
 
+If the model never cuts a prompt off, use `null` for `max`, as Qwen-Image 2.1 does.
+
 `pipeline` is the file the limit came from, so it can be checked again later.
 
 ## 4. Add the model

@@ -234,18 +234,28 @@ test("fits a phone", async ({ page }) => {
 test("the notes list every model with its tokenizer and limit", async ({ page }) => {
 	await page.goto("/");
 	const table = page.getByRole("table");
-	await expect(table.getByRole("row")).toHaveCount(1 + 29); // a heading, then one row per tokenizer
+	await expect(table.getByRole("row")).toHaveCount(1 + 32); // a heading, then one row per tokenizer
 	const flux = table.locator("tbody", { has: page.getByRole("link", { name: "FLUX.1" }) });
 	const cells = (n) => flux.getByRole("row").nth(n).locator("td");
 	await expect(cells(0)).toHaveText([/^CLIP/, "2.2", "75"]);
 	await expect(cells(1)).toHaveText([/^T5/, "1.4", "511"]);
 	await expect(table.getByRole("row", { name: "SDXL" })).toContainText("per chunk");
+	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("4096");
+	await expect(table.getByRole("row", { name: "Qwen-Image 2.1" })).toContainText("no set limit");
+});
+
+test("a model with no set limit shows only the count", async ({ page }) => {
+	await page.goto("/");
+	await model(page, "Qwen-Image 2.1").click();
+	await prompt(page).fill("a dog");
+	await expect(results(page)).toContainText("2 tokens");
+	await expect(results(page)).not.toContainText(" of ");
 });
 
 test("model and tokenizer names in the notes open Hugging Face in a new tab", async ({ page }) => {
 	await page.goto("/");
 	const links = page.getByRole("table").getByRole("link");
-	await expect(links).toHaveCount(23 + 29); // models, then their tokenizers
+	await expect(links).toHaveCount(26 + 32); // models, then their tokenizers
 	const flux = page.getByRole("table").getByRole("link", { name: "FLUX.1" });
 	await expect(flux).toHaveAttribute("href", "https://huggingface.co/black-forest-labs/FLUX.1-dev");
 	await expect(

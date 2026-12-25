@@ -40,9 +40,9 @@ export default defineConfig({
       use: { ...devices["Desktop Edge"], channel: "msedge" }, // or 'msedge-dev'
     },
   ],
-  // Run your local dev server before starting the tests
+  // Vite allows one dev server per project unless told otherwise, and yours may be running.
   webServer: {
-    command: "yarn run dev --port 5187 --strictPort",
+    command: "yarn run dev --port 5187 --strictPort --bypass-lock",
     url,
     reuseExistingServer: !process.env.CI,
     stdout: "ignore",

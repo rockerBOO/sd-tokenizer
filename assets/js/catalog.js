@@ -70,6 +70,7 @@ export const TOKENIZERS = {
 };
 
 // max: prompt tokens that fit, after the start and end tokens the encoder adds.
+// null when the model never cuts a prompt off.
 // chunk: longer prompts continue in another chunk instead of being cut off.
 // template: the model's own instructions are counted against max too.
 const CLIP_SOURCE = "CLIP context length 77";
@@ -117,12 +118,15 @@ const MODEL_REPOS = {
 	"FLUX.1": "black-forest-labs/FLUX.1-dev",
 	"FLUX.2 dev": "black-forest-labs/FLUX.2-dev",
 	"FLUX.2 Klein": "black-forest-labs/FLUX.2-klein-4B",
+	"FLUX.3 Klein": "black-forest-labs/flux-3-image-klein",
 	"Krea 2": "krea/Krea-2-Turbo",
 	"Ideogram 4": "ideogram-ai/ideogram-4-fp8",
 	"Ideogram 4.6": "ideogram-ai/Ideogram-4.6-dev",
 	"MOSS Image": "OpenMOSS-Team/MOSS-Image-SFT",
 	"Qwen-Image": "Qwen/Qwen-Image",
+	"Qwen-Image 2.1": "Qwen/Qwen-Image-2.1",
 	"Z-Image": "Tongyi-MAI/Z-Image-Turbo",
+	"FIBO 2": "briaai/Fibo-2.0-dev",
 	Chroma: "lodestones/Chroma1-HD",
 	"HiDream I1": "HiDream-ai/HiDream-I1-Full",
 	"Lumina Image 2": "Alpha-VLLM/Lumina-Image-2.0",
@@ -147,6 +151,12 @@ export const MODELS = [
 	image("FLUX.1", clipCut, t5(512, "flux/pipeline_flux.py")),
 	image("FLUX.2 dev", chat("mistral", 512, "flux2/pipeline_flux2.py")),
 	image("FLUX.2 Klein", chat("qwen", 512, "flux2/pipeline_flux2_klein.py")),
+	image("FLUX.3 Klein", {
+		tokenizer: "qwen",
+		max: 4096,
+		template: true,
+		source: "github.com/black-forest-labs/flux-3-image-klein text_encoder.py",
+	}),
 	image("Krea 2", plain("qwen", 512, "krea2/pipeline_krea2.py")),
 	image("Ideogram 4", chat("qwen", 2048, "ideogram4/pipeline_ideogram4.py")),
 	image("Ideogram 4.6", chat("qwen", 2048, "ideogram4/pipeline_ideogram4.py")),
@@ -157,7 +167,12 @@ export const MODELS = [
 		source: "OpenMOSS-Team/MOSS-Image-SFT pipeline_moss_image.py",
 	}),
 	image("Qwen-Image", plain("qwen", 512, "qwenimage/pipeline_qwenimage.py")),
+	image(
+		"Qwen-Image 2.1",
+		plain("qwen", null, "qwenimage21/pipeline_qwenimage21.py"),
+	),
 	image("Z-Image", chat("qwen", 512, "z_image/pipeline_z_image.py")),
+	image("FIBO 2", chat("qwen", 4096, "bria_fibo2/pipeline_bria_fibo2.py")),
 	image("Chroma", t5(512, "chroma/pipeline_chroma.py")),
 	image(
 		"HiDream I1",

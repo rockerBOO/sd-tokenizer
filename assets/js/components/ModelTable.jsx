@@ -10,7 +10,7 @@ function RepoLink({ repo, children }) {
 
 export function ModelTable() {
 	return (
-		<table className="models">
+		<table className="model-table">
 			<thead>
 				<tr>
 					<th scope="col">Model</th>
@@ -46,7 +46,7 @@ export function ModelTable() {
 							</td>
 							<td className="number">{TOKENIZERS[tokenizer].mb.toFixed(1)}</td>
 							<td className="number">
-								{max}
+								{max ?? <small>no set limit</small>}
 								{chunk && <small>per chunk</small>}
 							</td>
 						</tr>

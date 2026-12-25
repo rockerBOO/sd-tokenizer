@@ -115,66 +115,70 @@ code {
 	white-space: normal;
 }
 
-.models {
+.model-table {
 	width: 100%;
 	border-collapse: collapse;
 	line-height: 1.4;
 }
 
-.models th,
-.models td {
+.model-table th,
+.model-table td {
 	padding: 0.5em 0.75em;
 	border: 0;
 	text-align: left;
 	vertical-align: baseline;
 }
 
-.models td {
+.model-table td {
 	overflow-wrap: anywhere;
 }
 
-.models thead th {
+.model-table thead th {
 	vertical-align: bottom;
 	font-weight: normal;
 }
 
 /* One band per model, so its tokenizers stay together. */
-.models tbody:nth-of-type(odd) {
+.model-table tbody:nth-of-type(odd) {
 	background-color: var(--stripe-color);
 }
 
-.models tr + tr td {
+.model-table tr + tr td {
 	padding-top: 0;
 }
 
-.models small {
+.model-table small {
 	display: block;
 	font-size: 0.85em;
 }
 
-.models .number {
+.model-table .number {
 	text-align: right;
 }
 
-.models td.number {
+.model-table td.number {
 	font-family: var(--monospace);
 	overflow-wrap: normal;
 }
 
-.models .number small {
+.model-table .number small {
 	font-family: var(--sans-serif);
 }
 
 @media (max-width: 480px) {
-	.models {
+	.model-table {
 		font-size: 0.75em;
 	}
 
-	.models th,
-	.models td {
+	.model-table th,
+	.model-table td {
 		padding-right: 0.4em;
 		padding-left: 0.4em;
 	}
+}
+
+dd {
+	margin-bottom: 0.5em;
 }
 
 td ul {

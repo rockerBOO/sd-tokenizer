@@ -34,16 +34,15 @@
         <h3>Notes</h3>
         <h4>End of word character &lt;/w&gt;</h4>
         <p>
-          End of word character (&lt;/w&gt;) is part of the token to represent a
-          token that is at the end of the word. This is different than if it was
-          at the start of word, or in the middle of a word. Used in CLIP
-          tokenizer.
+          End of word character (&lt;/w&gt;) is part of a token that ends a
+          word. A token without it carries on into the next token. Used in the
+          CLIP tokenizer.
         </p>
-        <h4>Start of word character ▁</h4>
+        <h4>Space characters ▁ and Ġ</h4>
         <p>
-          Start of word character (▁) is part of the token to represent a token
-          that is at the start of the word. This is different than if it was at
-          the end of word, or in the middle of a word. Used in T5 tokenizer.
+          Most other tokenizers mark the space before a word instead of its end.
+          A token without the mark usually carries on from the token before it.
+          T5, UMT5, Gemma and AuraFlow use ▁. Qwen, Llama and Mistral use Ġ.
         </p>
         <h4>Token highlighting</h4>
         <p>
@@ -62,41 +61,40 @@
           tokenizer.json from the relevant text encoder. These tokens are the
           same that are used when prompting diffusion models.
         </p>
-        <h4 id="limit-for-tokens-in-stable-diffusion">
-          What is the limit for tokens in Stable Diffusion?
-        </h4>
+        <h4>What is the limit for tokens in Stable Diffusion?</h4>
         <p>
-          Tokens are limited to 77 in CLIP Text Encoder models. 2 tokens are
-          used to indicate the start and stop of the text input, leaving us with
-          75 tokens to be used in prompting.
+          SD 1.x, SD 2.x and SDXL read your prompt with CLIP, which takes 77
+          tokens at a time. 2 of those mark the start and end, leaving 75 for
+          your prompt.
         </p>
-
         <p>
-          To get around this limitation we can concatenate our tokens into
-          smaller pieces. If we have 120 tokens, we can split it at 75 tokens
-          and put the remaining 45 tokens in another.
+          Many image tools get around this by splitting longer prompts into
+          chunks of up to 75. A prompt of 120 tokens becomes:
         </p>
-
         <p>[75 tokens, 45 tokens]</p>
-
         <p>
-          To prevent splitting at 75 tokens, image generation tools may have a
-          way to set a BREAK point. This allows you to control where the break
-          happens and create complete prompts.
+          The split can land in the middle of an idea, so some tools let you
+          choose where it happens:
         </p>
-
-        <p>Example (a1111 webui):</p>
-        <pre><code>a large dog BREAK a small cat</code></pre>
-        <h4>
-          What is the limit for tokens in other models?
-        </h4>
+        <dl>
+          <dt>A1111, Forge and SD.Next</dt>
+          <dd><code>a large dog BREAK a small cat</code></dd>
+          <dt>SwarmUI</dt>
+          <dd><code>a large dog &lt;break&gt; a small cat</code></dd>
+          <dt>InvokeAI</dt>
+          <dd><code>("a large dog", "a small cat").and()</code></dd>
+          <dt>ComfyUI</dt>
+          <dd>
+            Use a CLIP Text Encode node for each part and join them with
+            Conditioning (Concat).
+          </dd>
+        </dl>
+        <h4>What is the limit for tokens in other models?</h4>
         <p>
-          It depends on the model, as listed in the table below. Models that also
-          use CLIP, like FLUX.1, have the
-          <a href="#limit-for-tokens-in-stable-diffusion"
-            >similar limit as Stable Diffusion</a
-          >
-          of 75 tokens.
+          It depends on the model, as listed in the table below. Newer models
+          like Qwen-Image 2.1, Krea 2 and FLUX.3 Klein read your prompt with a
+          language model instead of CLIP. They take 512 tokens or more, so most
+          prompts fit without splitting.
         </p>
         <h4>How is it private? Can anyone see what I'm looking up?</h4>
         <p>

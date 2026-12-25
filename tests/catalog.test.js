@@ -16,7 +16,7 @@ test("built-ins are pinned", () => {
 	for (const t of Object.values(TOKENIZERS)) expect(t.revision).toMatch(/^[0-9a-f]{40}$/);
 });
 test("catalog size", () => {
-	expect(MODELS).toHaveLength(24);
+	expect(MODELS).toHaveLength(27);
 	expect(Object.keys(TOKENIZERS)).toHaveLength(9);
 });
 test.each([["SD1"], [null], ["nope"]])("findModel(%s) falls back", (n) =>
