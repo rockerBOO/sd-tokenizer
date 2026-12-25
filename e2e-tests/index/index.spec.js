@@ -223,11 +223,12 @@ test("finds a model by name", async ({ page }) => {
 });
 
 test("fits a phone", async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 800 });
+	await page.setViewportSize({ width: 320, height: 800 });
 	await page.goto("/");
 	await prompt(page).fill(`${"dog".repeat(80)} a dog`);
 	await expect(results(page).locator(".token").first()).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	await expect(page.getByRole("table")).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("the notes list every model with its tokenizer and limit", async ({ page }) => {
@@ -236,6 +237,9 @@ test("the notes list every model with its tokenizer and limit", async ({ page })
 	await expect(page.getByRole("table").getByRole("row")).toHaveCount(25);
 	await expect(row("FLUX.1")).toContainText("CLIP");
 	await expect(row("FLUX.1")).toContainText("511");
+	await expect(row("FLUX.1")).toContainText("2.2 MB");
+	await expect(row("FLUX.1")).toContainText("1.4 MB");
+	await expect(row("MOSS Image")).toContainText("20.0 MB");
 });
 
 test("downloads an image of the tokens", async ({ page }) => {

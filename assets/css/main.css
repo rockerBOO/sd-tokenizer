@@ -108,8 +108,10 @@ textarea {
 	resize: vertical;
 }
 
-footer {
+footer,
+code {
 	overflow-wrap: anywhere;
+	white-space: normal;
 }
 
 table {
@@ -121,6 +123,17 @@ td {
 	background-color: var(--bg-color);
 	padding: 0.5em;
 	overflow-wrap: anywhere;
+}
+
+/* Keep model names whole; repo names wrap instead. */
+th {
+	overflow-wrap: break-word;
+}
+
+@media (max-width: 480px) {
+	table {
+		font-size: 0.75em;
+	}
 }
 
 td ul {

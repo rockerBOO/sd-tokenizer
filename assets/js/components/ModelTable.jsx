@@ -17,7 +17,8 @@ export function ModelTable() {
 						<td>
 							{model.encoders.map(({ tokenizer }) => (
 								<div key={tokenizer}>
-									{TOKENIZERS[tokenizer].name} ({TOKENIZERS[tokenizer].repo})
+									{TOKENIZERS[tokenizer].name} ({TOKENIZERS[tokenizer].repo}),{" "}
+									{TOKENIZERS[tokenizer].mb.toFixed(1)} MB
 								</div>
 							))}
 						</td>
