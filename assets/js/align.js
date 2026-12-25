@@ -2,6 +2,7 @@
 // as the text that was typed rather than the tokenizer's internal spelling.
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 const NORMALISED_SCAN = 24; // bytes to look ahead when a token's text was changed
 
 // Byte-level tokenizers spell each byte as a printable character. This is that
@@ -12,6 +13,9 @@ for (let byte = 0, extra = 0; byte < 256; byte++) {
 		(byte >= 33 && byte <= 126) || (byte >= 161 && byte <= 172) || byte >= 174;
 	byteOf.set(String.fromCodePoint(printable ? byte : 256 + extra++), byte);
 }
+
+// What tokenizers return for text they have no token for.
+const UNKNOWN = /^(<unk>|\[UNK\])$/;
 
 const isSpace = (b) => b === 32 || b === 10 || b === 13 || b === 9;
 
@@ -78,6 +82,37 @@ export function alignTokens(prompt, tokens, ids, byteLevel, continuing = "") {
 	const betweenCharacters = (at) =>
 		at >= total || indexAt[at] !== indexAt[at - 1];
 
+	// Tokenizers can rewrite a character, such as "，" to ",".
+	const rewritten = (at) => {
+		const char = String.fromCodePoint(prompt.codePointAt(indexAt[at]));
+		const plain = char.normalize("NFKC").trim();
+		return plain === char ? "" : plain;
+	};
+	const startsToken = (bytes, at) => {
+		if (matches(bytes, at)) return true;
+		const plain = rewritten(at);
+		const text = decoder.decode(new Uint8Array(bytes));
+		return plain !== "" && (text.startsWith(plain) || plain.startsWith(text));
+	};
+	const nextCharacter = (at) => {
+		do at++;
+		while (!betweenCharacters(at));
+		return Math.min(at, total);
+	};
+	// Unknown text runs until the next space, or the text of the next token.
+	const endOfUnknown = (from, i) => {
+		const next = wanted[i + 1];
+		const known = next?.length > 0 && !UNKNOWN.test(tokens[i + 1]);
+		let at = nextCharacter(from);
+		while (at < total && !isSpace(typed[at])) {
+			if (known && startsToken(next, at)) break;
+			// The joiner inside emoji such as 👩‍👧 can count as a space.
+			if (next?.length === 0 && prompt[indexAt[at]] === "\u200d") break;
+			at = nextCharacter(at);
+		}
+		return at;
+	};
+
 	const pieces = [];
 	let pos = 0;
 	let open = null; // a piece that ends partway through a character
@@ -86,8 +121,11 @@ export function alignTokens(prompt, tokens, ids, byteLevel, continuing = "") {
 		const token = { id: ids[i], raw };
 		const bytes = wanted[i];
 
-		if (bytes.length === 0) {
-			const newline = /Ċ|\n|0x0A/.test(raw);
+		const unknown = UNKNOWN.test(raw) && !matches(bytes, skipSpace(pos));
+		const unknownNewline = unknown && !open && typed[pos] === 10;
+
+		if (bytes.length === 0 || unknownNewline) {
+			const newline = unknownNewline || /Ċ|\n|0x0A/.test(raw);
 			const at = indexAt[newline ? pos : skipSpace(pos)];
 			pieces.push({
 				start: at,
@@ -102,6 +140,14 @@ export function alignTokens(prompt, tokens, ids, byteLevel, continuing = "") {
 		if (!open) pos = skipSpace(pos);
 		const from = pos;
 		if (matches(bytes, pos)) pos += bytes.length;
+		else if (unknown) pos = endOfUnknown(pos, i);
+		else if (
+			pos < total &&
+			!open &&
+			(rewritten(pos) === decoder.decode(new Uint8Array(bytes)) ||
+				(UNKNOWN.test(tokens[i + 1]) && startsToken(bytes, pos)))
+		)
+			pos = nextCharacter(pos);
 		else {
 			// The tokenizer changed this text, so take everything up to the next token.
 			const next = wanted.slice(i + 1).find((b) => b.length > 0);

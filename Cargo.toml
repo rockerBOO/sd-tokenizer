@@ -11,16 +11,18 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wasm-bindgen = "0.2.89"
-tokenizers = { default-features = false, features = ["unstable_wasm"], version = "0.22.2" }
-
-[dependencies.web-sys]
-version = "0.3.4"
-features = [
-    'console',
-]
-
-[dev-dependencies]
-wasm-bindgen-test = "0.3"
+# "convert" reads the tokenizer.json files on Hugging Face. "regex" is for split patterns that
+# have no built-in version, which added repos can use.
+tokenizers = { version = "1.0.1", default-features = false, features = [
+    "bpe",
+    "unigram",
+    "wordpiece",
+    "wordlevel",
+    "normalizers",
+    "unicode-scripts",
+    "convert",
+    "regex",
+] }
 
 [profile.release]
 lto = true

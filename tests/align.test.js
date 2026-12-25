@@ -38,6 +38,34 @@ test("matches accented capitals whether or not the tokenizer lowercases", () => 
 	expect(texts("Ét", ["Ãī", "t"], true)).toEqual(["É", "t"]);
 	expect(texts("Ét", ["Ã©", "t</w>"], true)).toEqual(["É", "t"]);
 });
+test("an unknown token covers all the text up to the next known one", () => {
+	expect(
+		texts(
+			"a cat 夕暮れの灯台を描いた水彩画 and a dog",
+			["▁", "a", "▁cat", "▁", "<unk>", "▁and", "▁", "a", "▁dog"],
+			false,
+		),
+	).toEqual(["␣", "a", "cat", "␣", "夕暮れの灯台を描いた水彩画", "and", "␣", "a", "dog"]);
+	expect(texts("猫 <unk>", ["▁", "<unk>", "<unk>"], false)).toEqual(["␣", "猫", "<unk>"]);
+	expect(texts("猫 犬", ["▁", "<unk>", "▁", "<unk>"], false)).toEqual(["␣", "猫", "␣", "犬"]);
+	expect(texts("a\nb", ["a", "<unk>", "b"], false)).toEqual(["a", "↵", "b"]);
+});
+test("unknown text next to punctuation and joined emoji that the tokenizer rewrites", () => {
+	expect(
+		texts("红猫，蓝狗！ dog", ["▁", "<unk>", ",", "<unk>", "!", "▁dog"], false),
+	).toEqual(["␣", "红猫", "，", "蓝狗", "！", "dog"]);
+	expect(texts("👩‍👧 dog", ["▁", "<unk>", "▁", "<unk>", "▁dog"], false).at(-1)).toBe("dog");
+	expect(texts("👩‍👧 dog", ["▁", "<unk>", "▁", "<unk>", "▁dog"], false)).toHaveLength(5);
+	expect(texts("👩‍👧 dog", ["▁", "<unk>", "▁", "<unk>", "▁dog"], false)[1]).toBe("👩");
+});
+test("rewritten punctuation side by side stays separate", () =>
+	expect(
+		texts("猫！（水彩画）", ["▁", "<unk>", "!", "(", "<unk>", ")"], false),
+	).toEqual(["␣", "猫", "！", "（", "水彩画", "）"]));
+test("never repeats text when one character becomes several tokens", () => {
+	const shown = texts("㈮", ["▁(", "<unk>", ")"], false).join("");
+	expect(shown).toBe("㈮");
+});
 test("empty", () => expect(alignTokens("", [], [], true)).toEqual([]));
 
 const n = (k) =>
