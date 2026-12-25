@@ -70,7 +70,7 @@ export async function downloadImage(content) {
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement("a");
 	link.href = url;
-	link.download = imageFileName(content.title);
+	link.download = imageFileName(content.title, content.sections[0].prompt);
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

@@ -135,9 +135,28 @@ export function canvasScale(width, height) {
 	return Math.min(2, Math.sqrt(16_000_000 / (width * height)), 16_000 / height);
 }
 
-export function imageFileName(model) {
-	return `tokens-${model
+const NAME_LENGTH = 40; // characters of the prompt
+
+/** The first words of a prompt, with only letters and numbers, so any system accepts it. */
+function promptStart(prompt) {
+	const words = prompt
+		.normalize("NFC")
+		.toLowerCase()
+		.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+		.replace(/^-|-$/g, "");
+	const characters = [...words];
+	if (characters.length <= NAME_LENGTH) return words;
+	const start = characters.slice(0, NAME_LENGTH).join("");
+	// Drop a word that was cut short, unless it is the only one.
+	return characters[NAME_LENGTH] === "-"
+		? start
+		: start.replace(/(.)-[^-]*$/u, "$1");
+}
+
+export function imageFileName(model, prompt = "") {
+	const name = model
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "")}.png`;
+		.replace(/^-|-$/g, "");
+	return `${["tokens", name, promptStart(prompt)].filter(Boolean).join("-")}.png`;
 }

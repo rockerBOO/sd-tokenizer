@@ -73,3 +73,21 @@ test.each([
 	["SD 1.x / 2.x", "tokens-sd-1-x-2-x.png"],
 	["Qwen/Qwen3-8B", "tokens-qwen-qwen3-8b.png"],
 ])("file name for %s", (name, file) => expect(imageFileName(name)).toBe(file));
+
+test.each([
+	["A glorious dog, outside a café", "tokens-sana-a-glorious-dog-outside-a-café.png"],
+	["../../etc/passwd", "tokens-sana-etc-passwd.png"],
+	['a<b>:"c"|d?*\\e\n\u0000\u202egnp.exe', "tokens-sana-a-b-c-d-e-gnp-exe.png"],
+	["猫と犬の水彩画", "tokens-sana-猫と犬の水彩画.png"],
+	["🦊 !!", "tokens-sana.png"],
+	["", "tokens-sana.png"],
+])("the file name starts with the prompt, safely: %j", (prompt, name) =>
+	expect(imageFileName("Sana", prompt)).toBe(name));
+test("only the start of a long prompt is used, ending on a whole word", () => {
+	expect(imageFileName("Sana", "a watercolour painting of a lighthouse at sunset, seagulls")).toBe(
+		"tokens-sana-a-watercolour-painting-of-a-lighthouse.png",
+	);
+	const bytes = (text) => new TextEncoder().encode(text).length;
+	expect(bytes(imageFileName("Sana", "\u{20000}".repeat(500)))).toBeLessThan(200);
+	expect(imageFileName("Sana", "\u{20000}".repeat(500)).isWellFormed()).toBe(true);
+});

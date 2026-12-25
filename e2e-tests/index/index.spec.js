@@ -296,7 +296,7 @@ test("downloads an image of the tokens", async ({ page }) => {
 		"Download image",
 	);
 	const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
-	expect(download.suggestedFilename()).toBe("tokens-flux-1.png");
+	expect(download.suggestedFilename()).toBe("tokens-flux-1-a-dog.png");
 	const png = readFileSync(await download.path());
 	expect(png.subarray(1, 4).toString()).toBe("PNG");
 	expect(png.readUInt32BE(16)).toBe(2400);
