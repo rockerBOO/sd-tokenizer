@@ -11,7 +11,7 @@ Prompts stay in your browser. Tokenizer files are downloaded from Hugging Face a
 with [Hugging Face Tokenizers](https://github.com/huggingface/tokenizers), compiled from Rust
 to WASM.
 
-## Develop
+## Run it locally
 
 You need Node.js, Yarn, Rust and [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/).
 
@@ -21,33 +21,9 @@ wasm-pack build --target web
 yarn dev
 ```
 
-Run `wasm-pack` again after changing anything in `src/`.
+The [developer guide](docs/developing.md) covers tests, how the code is laid out and deploying.
 
-## Test
+## Contributing
 
-```bash
-yarn test
-cargo test
-yarn playwright install chromium
-yarn playwright test --project=chromium
-```
-
-## Adding models
-
-See [Adding a model or tokenizer](docs/adding-tokenizers.md).
-
-## Deploy
-
-Pushing to `main` builds the site and deploys it to Fly.io, using
-[this workflow](.github/workflows/fly.yml).
-
-To check a production build locally:
-
-```bash
-yarn build
-yarn preview
-```
-
-## Contributions
-
-Open and welcome for issues or PRs.
+Issues and pull requests are welcome. Start with [Contributing](CONTRIBUTORS.md). To add a model,
+see [Adding a model or tokenizer](docs/adding-tokenizers.md).
