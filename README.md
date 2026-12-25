@@ -25,5 +25,5 @@ The [developer guide](docs/developing.md) covers tests, how the code is laid out
 
 ## Contributing
 
-Issues and pull requests are welcome. Start with [Contributing](CONTRIBUTORS.md). To add a model,
+Issues and pull requests are welcome. Start with [Contributing](CONTRIBUTING.md). To add a model,
 see [Adding a model or tokenizer](docs/adding-tokenizers.md).
