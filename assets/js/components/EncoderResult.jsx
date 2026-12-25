@@ -1,4 +1,4 @@
-import { countLabel, isCutOff } from "../labels";
+import { countLabel, encoderName, isCutOff } from "../labels";
 import { TokenList } from "./TokenList";
 
 function loadingText(bytes, mb) {
@@ -23,7 +23,7 @@ export function EncoderResult({
 	return (
 		<section className="encoder">
 			<header>
-				<h2>{tokenizer.name}</h2>
+				<h2>{encoderName(encoder)}</h2>
 				{ready && (
 					<span className={isCutOff(count, encoder) ? "count over" : "count"}>
 						{countLabel(count, encoder)}

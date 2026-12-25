@@ -42,7 +42,7 @@
         <p>
           Most other tokenizers mark the space before a word instead of its end.
           A token without the mark usually carries on from the token before it.
-          T5, UMT5, Gemma and AuraFlow use ▁. Qwen, Llama and Mistral use Ġ.
+          T5, UMT5 and Gemma use ▁. Qwen, Llama and Mistral use Ġ.
         </p>
         <h4>Token highlighting</h4>
         <p>
@@ -104,22 +104,16 @@
 
         <h4>How much bandwidth does this use?</h4>
         <p>
-          Each tokenizer is a 1–20 MB download the first time you use it. Your
+          Each tokenizer is a 1–32 MB download the first time you use it. Your
           browser keeps it for 7 days.
         </p>
 
-        <h4>What tokenizers are each model using?</h4>
+        <h4>What text encoders are each model using?</h4>
         <p>
           Each model has one or more text encoders, and each text encoder has a
           tokenizer.
         </p>
         <div id="model-table"></div>
-      </aside>
-      <aside>
-        <p>
-          Models that share a vocabulary share a tokenizer here, which can come from
-          another repository.
-        </p>
       </aside>
     </article>
 

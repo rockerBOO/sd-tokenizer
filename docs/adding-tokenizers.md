@@ -4,11 +4,12 @@ Everything is listed in `assets/js/catalog.js`. The model picker and the table i
 are built from it.
 
 - `TOKENIZERS`: the files the page downloads.
-- `MODELS`: each model, the tokenizers it uses and how many prompt tokens fit.
+- `TEXT_ENCODERS`: the text encoders people see, such as Qwen3-4B, and the tokenizer each uses.
+- `MODELS`: each model, the text encoders it uses and how many prompt tokens fit.
 - `MODEL_REPOS`: the Hugging Face page each model name links to.
 
-Many new models reuse a text encoder that is already listed. Those only need steps 1, 3, 4
-and 5.
+Many new models reuse a text encoder that is already listed. Skip any step for
+something that is already there.
 
 ## 1. Find the model's tokenizer
 
@@ -56,7 +57,6 @@ Visitors then don't download a second copy.
 
 ```js
 qwen: {
-	name: "Qwen 2.5 / 3",
 	repo: "Qwen/Qwen2.5-VL-7B-Instruct",
 	revision: "cc594898137f460bfe9f0759e9844b3ce807cfb5",
 	path: "tokenizer.json",
@@ -81,7 +81,16 @@ curl -sL -o /tmp/b.json -w '%{http_code} %{size_download}\n' \
   https://huggingface.co/OWNER/REPO/resolve/COMMIT/tokenizer.json
 ```
 
-## 3. Find the prompt limit
+## 3. Add the text encoder, if it is new
+
+Look in the model's `text_encoder/config.json`, or its README, for the exact encoder and size.
+Add it to `TEXT_ENCODERS`, with the encoder's own Hugging Face repo to link to:
+
+```js
+"qwen3-4b": { name: "Qwen3-4B", repo: "Qwen/Qwen3-4B", tokenizer: "qwen" },
+```
+
+## 4. Find the prompt limit
 
 Use the default `max_sequence_length` (or `tokenizer_max_length`) in the model's
 [diffusers pipeline](https://github.com/huggingface/diffusers/tree/main/src/diffusers/pipelines),
@@ -90,22 +99,22 @@ end tokens, or wraps the prompt in a template, because that decides which helper
 
 | Helper | Use it when |
 | --- | --- |
-| `clipChunk` | CLIP, and longer prompts continue in another chunk |
-| `clipCut` | CLIP, and longer prompts are cut off |
+| `clipChunk(encoders)` | CLIP, and longer prompts continue in another chunk |
+| `clipCut(encoders)` | CLIP, and longer prompts are cut off |
 | `t5(length, pipeline)` | T5. Pass the full length; it subtracts the end token |
-| `plain(tokenizer, max, pipeline)` | The limit covers only the prompt. Subtract any start or end tokens yourself |
-| `chat(tokenizer, max, pipeline)` | The model's own instructions count against the limit too |
+| `plain(encoders, max, pipeline)` | The limit covers only the prompt. Subtract any start or end tokens yourself |
+| `chat(encoders, max, pipeline)` | The model's own instructions count against the limit too |
 
 If the model never cuts a prompt off, use `null` for `max`, as Qwen-Image 2.1 does.
 
 `pipeline` is the file the limit came from, so it can be checked again later.
 
-## 4. Add the model
+## 5. Add the model
 
 Add one line to `MODELS`, using `image` or `video`:
 
 ```js
-image("Krea 2", plain("qwen", 512, "krea2/pipeline_krea2.py")),
+image("Krea 2", plain("qwen3-vl-4b", 512, "krea2/pipeline_krea2.py")),
 ```
 
 Then add its page to `MODEL_REPOS`, under exactly the same name:
@@ -114,16 +123,19 @@ Then add its page to `MODEL_REPOS`, under exactly the same name:
 "Krea 2": "krea/Krea-2-Turbo",
 ```
 
-A model can't list the same tokenizer twice. If two of its encoders share one, list it once, as
-SDXL does.
+Text encoders that share a tokenizer go in one entry, because they get the same tokens:
 
-## 5. Update the tests and check it
+- Used together, as in SDXL: `clipChunk(["clip-l", "clip-g"])`
+- A different one for each version, as in FLUX.2 Klein:
+  `chat({ "4B": "qwen3-4b", "9B": "qwen3-8b" }, 512, "flux2/pipeline_flux2_klein.py")`
+
+## 6. Update the tests and check it
 
 Some tests count the entries on purpose, so nothing disappears unnoticed:
 
 - `tests/catalog.test.js`: the number of models and tokenizers.
 - `e2e-tests/index/index.spec.js`: the number of table rows and links. There is one row per
-  tokenizer a model uses.
+  tokenizer a model uses, and one link per model and text encoder.
 
 ```bash
 yarn test

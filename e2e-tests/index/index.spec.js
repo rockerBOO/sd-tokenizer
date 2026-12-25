@@ -59,7 +59,7 @@ test("SDXL continues in a new chunk", async ({ page }) => {
 	await prompt(page).fill("dog ".repeat(76));
 	await expect(results(page)).toContainText("76 tokens in 2 chunks of 75");
 	await expect(results(page)).toContainText("75 tokens, new chunk");
-	await expect(results(page).getByRole("heading")).toHaveText(["CLIP"]);
+	await expect(results(page).getByRole("heading")).toHaveText(["CLIP ViT-L and OpenCLIP ViT-bigG"]);
 });
 
 test("FLUX.1 is cut off", async ({ page }) => {
@@ -92,12 +92,12 @@ test("switching models while one downloads shows only the selected one", async (
 	await page.goto("/");
 	await prompt(page).fill("a dog");
 	await model(page, "Wan 2").click();
-	await expect(results(page).getByRole("heading")).toHaveText(["UMT5"]);
+	await expect(results(page).getByRole("heading")).toHaveText(["UMT5-XXL"]);
 	await model(page, "PixArt Alpha").click();
 	await expect(results(page)).toContainText("2 of 119 tokens");
 	release();
 	await page.waitForTimeout(300);
-	await expect(results(page).getByRole("heading")).toHaveText(["T5"]);
+	await expect(results(page).getByRole("heading")).toHaveText(["T5 v1.1 XXL"]);
 	await expect(results(page)).toContainText("2 of 119 tokens");
 });
 
@@ -231,15 +231,17 @@ test("fits a phone", async ({ page }) => {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test("the notes list every model with its tokenizer and limit", async ({ page }) => {
+test("the notes list every model with its text encoders and limit", async ({ page }) => {
 	await page.goto("/");
 	const table = page.getByRole("table");
-	await expect(table.getByRole("row")).toHaveCount(1 + 32); // a heading, then one row per tokenizer
+	await expect(table.getByRole("row")).toHaveCount(1 + 34); // a heading, then one row per limit
 	const flux = table.locator("tbody", { has: page.getByRole("link", { name: "FLUX.1" }) });
 	const cells = (n) => flux.getByRole("row").nth(n).locator("td");
 	await expect(cells(0)).toHaveText([/^CLIP/, "2.2", "75"]);
 	await expect(cells(1)).toHaveText([/^T5/, "1.4", "511"]);
 	await expect(table.getByRole("row", { name: "SDXL" })).toContainText("per chunk");
+	await expect(table.getByRole("row", { name: "FLUX.2 Klein" })).toContainText("Qwen3-4B (4B)Qwen3-8B (9B)");
+	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("Qwen3-VL-4B");
 	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("4096");
 	await expect(table.getByRole("row", { name: "Qwen-Image 2.1" })).toContainText("no set limit");
 });
@@ -252,14 +254,14 @@ test("a model with no set limit shows only the count", async ({ page }) => {
 	await expect(results(page)).not.toContainText(" of ");
 });
 
-test("model and tokenizer names in the notes open Hugging Face in a new tab", async ({ page }) => {
+test("model and text encoder names in the notes open Hugging Face in a new tab", async ({ page }) => {
 	await page.goto("/");
 	const links = page.getByRole("table").getByRole("link");
-	await expect(links).toHaveCount(26 + 32); // models, then their tokenizers
+	await expect(links).toHaveCount(28 + 39); // models, then their text encoders
 	const flux = page.getByRole("table").getByRole("link", { name: "FLUX.1" });
 	await expect(flux).toHaveAttribute("href", "https://huggingface.co/black-forest-labs/FLUX.1-dev");
 	await expect(
-		page.getByRole("row", { name: "SDXL" }).getByRole("link", { name: "openai/clip-vit-large-patch14" }),
+		page.getByRole("row", { name: "SDXL" }).getByRole("link", { name: "CLIP ViT-L" }),
 	).toHaveAttribute("href", "https://huggingface.co/openai/clip-vit-large-patch14");
 	for (const link of await links.all()) {
 		await expect(link).toHaveAttribute("target", "_blank");

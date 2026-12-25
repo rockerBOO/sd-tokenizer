@@ -3,6 +3,7 @@ import TokenizerWorker from "@/worker?worker";
 import { findModel, TOKENIZERS } from "../catalog";
 import { createClient } from "../client";
 import { downloadImage } from "../image";
+import { encoderName } from "../labels";
 import { parseRepo } from "../repo";
 import { readSaved, save } from "../storage";
 import { EncoderResult } from "./EncoderResult";
@@ -34,7 +35,7 @@ function savedRepos() {
 const tokenizerFor = (key) =>
 	TOKENIZERS[key]
 		? { key, ...TOKENIZERS[key] }
-		: { key, name: key, repo: key, added: true };
+		: { key, repo: key, added: true };
 
 export default function TokenizerApp() {
 	const [model, setModel] = useState(() =>
@@ -141,7 +142,7 @@ export default function TokenizerApp() {
 		downloadImage({
 			title: model.name,
 			sections: done.map(({ encoder, state }) => ({
-				name: tokenizerFor(encoder.tokenizer).name,
+				name: encoderName(encoder),
 				encoder,
 				prompt: state.prompt,
 				pieces: state.pieces,

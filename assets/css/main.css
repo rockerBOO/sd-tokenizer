@@ -172,8 +172,8 @@ code {
 
 	.model-table th,
 	.model-table td {
-		padding-right: 0.4em;
-		padding-left: 0.4em;
+		padding-right: 0.25em;
+		padding-left: 0.25em;
 	}
 }
 

@@ -14,9 +14,9 @@ export function ModelTable() {
 			<thead>
 				<tr>
 					<th scope="col">Model</th>
-					<th scope="col">Tokenizer</th>
+					<th scope="col">Text encoder</th>
 					<th scope="col" className="number">
-						Size (MB)
+						Tokenizer (MB)
 					</th>
 					<th scope="col" className="number">
 						Prompt tokens
@@ -25,7 +25,7 @@ export function ModelTable() {
 			</thead>
 			{MODELS.map((model) => (
 				<tbody key={model.name}>
-					{model.encoders.map(({ tokenizer, max, chunk }, i) => (
+					{model.encoders.map(({ tokenizer, textEncoders, max, chunk }, i) => (
 						<tr key={tokenizer}>
 							{i === 0 && (
 								<th scope="rowgroup" rowSpan={model.encoders.length}>
@@ -37,12 +37,12 @@ export function ModelTable() {
 								</th>
 							)}
 							<td>
-								{TOKENIZERS[tokenizer].name}{" "}
-								<small>
-									<RepoLink repo={TOKENIZERS[tokenizer].repo}>
-										{TOKENIZERS[tokenizer].repo}
-									</RepoLink>
-								</small>
+								{textEncoders.map(({ name, repo, version }) => (
+									<div key={repo}>
+										<RepoLink repo={repo}>{name}</RepoLink>
+										{version && ` (${version})`}
+									</div>
+								))}
 							</td>
 							<td className="number">{TOKENIZERS[tokenizer].mb.toFixed(1)}</td>
 							<td className="number">
