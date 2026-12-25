@@ -1,5 +1,13 @@
 import { MODELS, TOKENIZERS } from "../catalog";
 
+function RepoLink({ repo, children }) {
+	return (
+		<a href={`https://huggingface.co/${repo}`} target="_blank" rel="noopener">
+			{children}
+		</a>
+	);
+}
+
 export function ModelTable() {
 	return (
 		<table>
@@ -15,13 +23,7 @@ export function ModelTable() {
 					<tr key={model.name}>
 						<th scope="row">
 							{model.repo ? (
-								<a
-									href={`https://huggingface.co/${model.repo}`}
-									target="_blank"
-									rel="noopener"
-								>
-									{model.name}
-								</a>
+								<RepoLink repo={model.repo}>{model.name}</RepoLink>
 							) : (
 								model.name
 							)}
@@ -29,8 +31,11 @@ export function ModelTable() {
 						<td>
 							{model.encoders.map(({ tokenizer }) => (
 								<div key={tokenizer}>
-									{TOKENIZERS[tokenizer].name} ({TOKENIZERS[tokenizer].repo}),{" "}
-									{TOKENIZERS[tokenizer].mb.toFixed(1)} MB
+									{TOKENIZERS[tokenizer].name} (
+									<RepoLink repo={TOKENIZERS[tokenizer].repo}>
+										{TOKENIZERS[tokenizer].repo}
+									</RepoLink>
+									), {TOKENIZERS[tokenizer].mb.toFixed(1)} MB
 								</div>
 							))}
 						</td>

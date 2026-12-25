@@ -242,12 +242,15 @@ test("the notes list every model with its tokenizer and limit", async ({ page })
 	await expect(row("MOSS Image")).toContainText("20.0 MB");
 });
 
-test("model names in the notes open Hugging Face in a new tab", async ({ page }) => {
+test("model and tokenizer names in the notes open Hugging Face in a new tab", async ({ page }) => {
 	await page.goto("/");
 	const links = page.getByRole("table").getByRole("link");
-	await expect(links).toHaveCount(23);
+	await expect(links).toHaveCount(23 + 29); // models, then their tokenizers
 	const flux = page.getByRole("table").getByRole("link", { name: "FLUX.1" });
 	await expect(flux).toHaveAttribute("href", "https://huggingface.co/black-forest-labs/FLUX.1-dev");
+	await expect(
+		page.getByRole("row", { name: "SDXL" }).getByRole("link", { name: "openai/clip-vit-large-patch14" }),
+	).toHaveAttribute("href", "https://huggingface.co/openai/clip-vit-large-patch14");
 	for (const link of await links.all()) {
 		await expect(link).toHaveAttribute("target", "_blank");
 		await expect(link).toHaveAttribute("rel", "noopener");
