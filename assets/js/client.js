@@ -6,7 +6,7 @@ const FAILED = "This tokenizer couldn’t be loaded.";
  * belong to an earlier request.
  *
  * onUpdate(key, state) gets one of:
- *   { status: "loading", bytes }
+ *   { status: "loading", bytes, interrupted? }  (interrupted: it is trying again)
  *   { status: "ready", pieces, ids, prompt }
  *   { status: "error", message, promptError? }  (promptError: another prompt may work)
  */
@@ -75,7 +75,11 @@ export function createClient({
 
 		if (data.requestId !== requestId || !pending.has(data.key)) return;
 		if (data.type === "progress")
-			onUpdate(data.key, { status: "loading", bytes: data.bytes });
+			onUpdate(data.key, {
+				status: "loading",
+				bytes: data.bytes,
+				interrupted: data.interrupted,
+			});
 		else if (data.type === "error")
 			fail(data.key, data.message, data.promptError);
 		else if (data.type === "result") {

@@ -1,11 +1,17 @@
 import { countLabel, encoderName, isCutOff } from "../labels";
 import { TokenList } from "./TokenList";
 
-function loadingText(bytes, mb) {
-	if (!bytes) return "Loading";
+function loadingText({ bytes, interrupted }, mb) {
+	if (!bytes)
+		return interrupted
+			? "Couldn’t reach Hugging Face. Trying again."
+			: "Loading";
 	const received = bytes / 1e6;
-	if (!mb) return `Downloading, ${received.toFixed(1)} MB so far`;
-	return `Downloading ${Math.min(received, mb).toFixed(1)} of ${mb.toFixed(1)} MB`;
+	const amount = mb
+		? `${Math.min(received, mb).toFixed(1)} of ${mb.toFixed(1)} MB`
+		: `${received.toFixed(1)} MB`;
+	if (interrupted) return `Download interrupted at ${amount}. Reconnecting.`;
+	return mb ? `Downloading ${amount}` : `Downloading, ${amount} so far`;
 }
 
 /** What one tokenizer makes of the prompt. `state` comes from client.js. Children go beside the count. */
@@ -34,9 +40,7 @@ export function EncoderResult({
 					{children}
 				</div>
 			</header>
-			{state.status === "loading" && (
-				<p>{loadingText(state.bytes, tokenizer.mb)}</p>
-			)}
+			{state.status === "loading" && <p>{loadingText(state, tokenizer.mb)}</p>}
 			{state.status === "error" && (
 				<div role="alert">
 					<p className="error">{state.message}</p>

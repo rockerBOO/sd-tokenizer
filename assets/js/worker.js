@@ -1,7 +1,7 @@
 import init, { SDTokenizer } from "../../pkg/sd_tokenizer.js";
 import { alignTokens } from "./align";
 import { TokenizerCache } from "./cache";
-import { downloadTokenizer } from "./download";
+import { downloadTokenizer, Partials } from "./download";
 import { Loaded } from "./loaded";
 import { tokenizerUrl } from "./repo";
 
@@ -12,6 +12,7 @@ const cache = new TokenizerCache();
 // Entries are { waiting: Set<post>, promise }. Requests for a tokenizer that is already
 // on its way join the same download.
 const loaded = new Loaded();
+const partials = new Partials();
 let wasm;
 
 function startWasm() {
@@ -28,8 +29,12 @@ async function load({ repo, revision, path, added }, tell) {
 	const bytes =
 		cached ??
 		(await downloadTokenizer(url, repo, {
-			onProgress: (received) => tell({ type: "progress", bytes: received }),
+			partial: partials.for(url),
+			onProgress: (bytes) => tell({ type: "progress", bytes }),
+			onInterrupted: (bytes) =>
+				tell({ type: "progress", bytes, interrupted: true }),
 		}));
+	partials.remove(url);
 	try {
 		await startWasm();
 	} catch (cause) {

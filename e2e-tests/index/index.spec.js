@@ -156,6 +156,7 @@ test("can try again after a failed download", async ({ page }) => {
 	await page.route(HUB, (route) => route.abort());
 	await page.goto("/");
 	await prompt(page).fill("a dog");
+	await expect(results(page)).toContainText("Couldn’t reach Hugging Face. Trying again.");
 	await expect(page.getByRole("alert")).toContainText("Couldn’t reach Hugging Face.");
 	await serveTiny(page);
 	await page.getByRole("button", { name: "Try again" }).click();

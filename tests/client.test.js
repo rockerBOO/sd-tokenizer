@@ -46,6 +46,17 @@ test("reports progress, then the result with its prompt", () => {
 	]);
 });
 
+test("says when a download was interrupted", () => {
+	client.request([clip], "a");
+	const [w] = workers;
+	w.reply(w.sent[0], { type: "progress", bytes: 5, interrupted: true });
+	w.reply(w.sent[0], { type: "progress", bytes: 6 });
+	expect(states("clip")).toEqual([
+		{ status: "loading", bytes: 5, interrupted: true },
+		{ status: "loading", bytes: 6 },
+	]);
+});
+
 test("ignores results from an earlier request", () => {
 	client.request([clip], "a");
 	client.request([t5], "b");
