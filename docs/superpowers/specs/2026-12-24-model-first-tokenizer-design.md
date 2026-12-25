@@ -51,8 +51,8 @@ strikethrough, never colour alone.
   share `Qwen/Qwen2.5-VL-7B-Instruct` (7 MB; vocab and merges match Qwen3-8B, Qwen3-VL-8B
   and Qwen3-VL-4B).
 - Krea 2, Ideogram 4/4.6 and FLUX.2 dev are gated, so they use public equivalents. FLUX.2
-  dev's is the same file; Krea 2 and Ideogram 4 give the same tokens except for literal
-  `<think>` and `<tool_response>` tags. Ideogram 4.6 needs approval and is unchecked.
+  dev's is the same file; Krea 2 and Ideogram 4/4.6 give the same tokens except for
+  literal `<think>` and `<tool_response>` tags.
 - Limits are mostly diffusers defaults. Each entry records its source.
 
 ## Untrusted repos
