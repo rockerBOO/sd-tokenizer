@@ -22,3 +22,7 @@ test("catalog size", () => {
 test.each([["SD1"], [null], ["nope"]])("findModel(%s) falls back", (n) =>
 	expect(findModel(n)).toBe(MODELS[0]));
 test("findModel finds by name", () => expect(findModel("Wan 2").name).toBe("Wan 2"));
+test("every model has a Hugging Face repo, except Mochi 1, whose repo is gone", () => {
+	expect(MODELS.filter((m) => !m.repo).map((m) => m.name)).toEqual(["Mochi 1"]);
+	for (const m of MODELS) if (m.repo) expect(m.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
+});

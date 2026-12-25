@@ -13,7 +13,19 @@ export function ModelTable() {
 			<tbody>
 				{MODELS.map((model) => (
 					<tr key={model.name}>
-						<th scope="row">{model.name}</th>
+						<th scope="row">
+							{model.repo ? (
+								<a
+									href={`https://huggingface.co/${model.repo}`}
+									target="_blank"
+									rel="noopener"
+								>
+									{model.name}
+								</a>
+							) : (
+								model.name
+							)}
+						</th>
 						<td>
 							{model.encoders.map(({ tokenizer }) => (
 								<div key={tokenizer}>

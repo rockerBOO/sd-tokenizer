@@ -96,8 +96,45 @@ const chat = (tokenizer, max, pipeline) => ({
 	template: true,
 	source: `diffusers ${pipeline}`,
 });
-const image = (name, ...encoders) => ({ name, kind: "Image", encoders });
-const video = (name, ...encoders) => ({ name, kind: "Video", encoders });
+const image = (name, ...encoders) => ({
+	name,
+	repo: MODEL_REPOS[name],
+	kind: "Image",
+	encoders,
+});
+const video = (name, ...encoders) => ({
+	name,
+	repo: MODEL_REPOS[name],
+	kind: "Video",
+	encoders,
+});
+
+// Where each model's name links to. Mochi 1's official repo is no longer public.
+const MODEL_REPOS = {
+	"SD 1.x / 2.x": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+	SDXL: "stabilityai/stable-diffusion-xl-base-1.0",
+	"SD 3.5": "stabilityai/stable-diffusion-3.5-large",
+	"FLUX.1": "black-forest-labs/FLUX.1-dev",
+	"FLUX.2 dev": "black-forest-labs/FLUX.2-dev",
+	"FLUX.2 Klein": "black-forest-labs/FLUX.2-klein-4B",
+	"Krea 2": "krea/Krea-2-Turbo",
+	"Ideogram 4": "ideogram-ai/ideogram-4-fp8",
+	"Ideogram 4.6": "ideogram-ai/Ideogram-4.6-dev",
+	"MOSS Image": "OpenMOSS-Team/MOSS-Image-SFT",
+	"Qwen-Image": "Qwen/Qwen-Image",
+	"Z-Image": "Tongyi-MAI/Z-Image-Turbo",
+	Chroma: "lodestones/Chroma1-HD",
+	"HiDream I1": "HiDream-ai/HiDream-I1-Full",
+	"Lumina Image 2": "Alpha-VLLM/Lumina-Image-2.0",
+	Sana: "Efficient-Large-Model/Sana_1600M_1024px",
+	AuraFlow: "fal/AuraFlow",
+	"PixArt Alpha": "PixArt-alpha/PixArt-XL-2-1024-MS",
+	"PixArt Sigma": "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS",
+	"Wan 2": "Wan-AI/Wan2.2-T2V-A14B",
+	HunyuanVideo: "tencent/HunyuanVideo",
+	"LTX-Video": "Lightricks/LTX-Video",
+	CogVideoX: "zai-org/CogVideoX-5b",
+};
 
 export const MODELS = [
 	image("SD 1.x / 2.x", clipChunk),

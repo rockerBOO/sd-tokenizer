@@ -242,6 +242,18 @@ test("the notes list every model with its tokenizer and limit", async ({ page })
 	await expect(row("MOSS Image")).toContainText("20.0 MB");
 });
 
+test("model names in the notes open Hugging Face in a new tab", async ({ page }) => {
+	await page.goto("/");
+	const links = page.getByRole("table").getByRole("link");
+	await expect(links).toHaveCount(23);
+	const flux = page.getByRole("table").getByRole("link", { name: "FLUX.1" });
+	await expect(flux).toHaveAttribute("href", "https://huggingface.co/black-forest-labs/FLUX.1-dev");
+	for (const link of await links.all()) {
+		await expect(link).toHaveAttribute("target", "_blank");
+		await expect(link).toHaveAttribute("rel", "noopener");
+	}
+});
+
 test("downloads an image of the tokens", async ({ page }) => {
 	await page.goto("/");
 	const button = page.getByRole("button", { name: "Download image" });
