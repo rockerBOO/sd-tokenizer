@@ -124,9 +124,9 @@ Some tests count the entries on purpose, so nothing disappears unnoticed:
   tokenizer a model uses.
 
 ```bash
-npm test
-npx playwright test --project=chromium
-npm run dev
+yarn test
+yarn playwright test --project=chromium
+yarn dev
 ```
 
 The browser tests use a tiny stand-in tokenizer, so also open the page, choose the new model and
