@@ -49,6 +49,10 @@ Hit CTRL-C to stop the server
 
 And we can go to `http://127.0.0.1:8080`.
 
+## Adding models
+
+See [Adding a model or tokenizer](docs/adding-tokenizers.md).
+
 ## Deploy
 
 Using fly to host the service
