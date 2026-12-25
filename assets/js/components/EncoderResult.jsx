@@ -17,7 +17,7 @@ export function EncoderResult({
 	onRetry,
 	children,
 }) {
-	const { max, chunk, template } = encoder;
+	const { max, chunk, total, instructions } = encoder;
 	const ready = state.status === "ready";
 	const count = ready ? state.ids.length : 0;
 
@@ -53,10 +53,10 @@ export function EncoderResult({
 					chunk={chunk}
 				/>
 			)}
-			{ready && template && (
+			{ready && instructions && (
 				<p>
-					{modelName} adds its own instructions around the prompt, which also
-					count toward {max}.
+					{modelName} takes {total} tokens. Its own instructions use{" "}
+					{instructions} of them, which leaves {max} for the prompt.
 				</p>
 			)}
 			{count > 0 && (

@@ -10,7 +10,12 @@ const FAILED = "This tokenizer couldn’t be loaded.";
  *   { status: "ready", pieces, ids, prompt }
  *   { status: "error", message, promptError? }  (promptError: another prompt may work)
  */
-export function createClient({ createWorker, onUpdate, timeoutMs = 10_000 }) {
+export function createClient({
+	createWorker,
+	onUpdate,
+	timeoutMs = 10_000,
+	loadTimeoutMs = 60_000, // large files take a while on a slow phone
+}) {
 	let worker = null;
 	let requestId = 0;
 	let prompt = "";
@@ -20,11 +25,10 @@ export function createClient({ createWorker, onUpdate, timeoutMs = 10_000 }) {
 	let workingKey = null;
 	let timer;
 
-	function setWorking(key) {
+	function setWorking(key, limit = timeoutMs) {
 		clearTimeout(timer);
 		workingKey = key;
-		if (key !== null)
-			timer = setTimeout(() => replaceWorker(TOO_LONG), timeoutMs);
+		if (key !== null) timer = setTimeout(() => replaceWorker(TOO_LONG), limit);
 	}
 
 	function stopWorker() {
@@ -65,7 +69,8 @@ export function createClient({ createWorker, onUpdate, timeoutMs = 10_000 }) {
 	}
 
 	function receive({ data }) {
-		if (data.type === "working") setWorking(data.key);
+		if (data.type === "working")
+			setWorking(data.key, data.loading ? loadTimeoutMs : timeoutMs);
 		else if (data.type !== "progress") setWorking(null);
 
 		if (data.requestId !== requestId || !pending.has(data.key)) return;

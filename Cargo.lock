@@ -930,6 +930,8 @@ dependencies = [
 name = "sd-tokenizer"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "tokenizers",
  "wasm-bindgen",
 ]
@@ -1139,8 +1141,6 @@ dependencies = [
 [[package]]
 name = "tk-encode"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92c82333d65a7fa54de488d7b90748b2a624a2d14758cef29f8eb0edefd8d9d0"
 dependencies = [
  "ahash",
  "bitcannon",

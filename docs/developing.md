@@ -56,10 +56,12 @@ downloads the tokenizer if needed and splits the text using the Rust code.
 | `assets/js/components/` | The parts of the page you see |
 | `assets/js/catalog.js` | The list of models and tokenizers |
 | `assets/js/worker.js` | Downloads tokenizers and runs them in the background |
+| `assets/js/loaded.js` | Decides which tokenizers stay in memory: three at most |
 | `assets/js/client.js` | Talks to the worker, and restarts it if it gets stuck |
 | `assets/js/align.js` | Matches tokens back to the text you typed |
 | `assets/js/image.js` | Draws the image for "Download image" |
-| `src/lib.rs` | The Rust code that becomes WASM |
+| `src/` | The Rust code that becomes WASM. `load.rs` reads tokenizer files using little memory |
+| `vendor/` | A library we changed. Its [README](../vendor/README.md) says how |
 | `tests/` | Unit tests |
 | `e2e-tests/` | Browser tests |
 
@@ -74,7 +76,8 @@ yarn preview
 
 ## Deploy
 
-Merging to `main` deploys the site to Fly.io automatically. There is no separate release step.
+Merging to `main` deploys the site to Fly.io automatically, once the unit tests and Rust tests
+pass. There is no separate release step.
 
 ## If something goes wrong
 

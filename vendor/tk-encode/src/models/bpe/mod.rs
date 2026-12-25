@@ -1,0 +1,73 @@
+//! [Byte Pair Encoding](https://www.aclweb.org/anthology/P16-1162/) model.
+use ahash::AHashMap;
+use std::collections::HashMap;
+
+mod convert;
+mod fold;
+mod merge_hot_cold_queue;
+mod merge_multipass;
+mod model;
+mod pair_map;
+mod serialization;
+mod tables;
+
+#[cfg(test)]
+mod tests;
+
+// Public for tk-train's BPE trainers.
+#[doc(hidden)]
+pub type Pair = (u32, u32);
+/// Token string -> external id, as the model file declares it.
+pub type Vocab = HashMap<String, u32>;
+/// Merge pairs as token strings, highest priority first.
+pub type Merges = Vec<(String, String)>;
+/// Merge pair (external ids) -> (rank, external id of the merged token).
+pub(crate) type MergeMap = AHashMap<Pair, (u32, u32)>;
+
+/// The word cache's default size, which [`BpeConfig::cache_capacity`] starts from.
+pub use crate::utils::cache::DEFAULT_CACHE_CAPACITY;
+
+/// Errors that can be encountered while constructing a `BPE` model.
+#[derive(thiserror::Error, Debug)]
+#[non_exhaustive]
+pub enum Error {
+    /// If a token found in merges, is not in the vocab
+    #[error("Token `{0}` out of vocabulary")]
+    MergeTokenOutOfVocabulary(String),
+    /// The right token of a merge does not start with `continuing_subword_prefix`.
+    #[error("Merge token `{token}` does not start with the continuing subword prefix `{prefix}`")]
+    MergeTokenWithoutPrefix { token: String, prefix: String },
+    /// If the provided unk token is out of vocabulary
+    #[error("Unk token `{0}` not found in the vocabulary")]
+    UnkTokenOutOfVocabulary(String),
+    /// Dropout not between 0 and 1.
+    #[error("Dropout should be between 0 and 1, inclusive")]
+    InvalidDropout,
+    /// `byte_fallback` is on, and the vocab has no `<0xNN>` token for these bytes and no substitute.
+    #[error("The vocabulary has no byte fallback token for bytes {0:02X?}")]
+    ByteFallbackOutOfVocabulary(Vec<u8>),
+}
+
+/// NOTE: Unchecked indexing, justified once instead of everywhere we do it.
+///
+/// Every use of `.at()` in the fold and conversion paths is safe: the
+/// bytes come from a `&str`, so a sequence length taken from a lead byte cannot run past the end;
+/// and every table index is masked to that table's fixed size (`& 0x0F` << 6 | `& 0x3F` <= 1023,
+/// `& 0x3F` < 64, a `u8` into `[_; 256]`). It exists because bounds-checked indexing measured
+/// 25-44% slower on conversion.
+pub(crate) trait At {
+    type Out;
+    fn at(&self, index: usize) -> Self::Out;
+}
+
+impl<T: Copy> At for [T] {
+    type Out = T;
+    #[inline(always)]
+    fn at(&self, index: usize) -> T {
+        unsafe { *self.get_unchecked(index) }
+    }
+}
+
+// Re-export
+pub use model::*;
+pub use serialization::BpeConfig;

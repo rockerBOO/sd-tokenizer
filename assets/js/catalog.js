@@ -156,7 +156,8 @@ const TEXT_ENCODERS = {
 // max: prompt tokens that fit, after the start and end tokens the encoder adds.
 // null when the model never cuts a prompt off.
 // chunk: longer prompts continue in another chunk instead of being cut off.
-// template: the model's own instructions are counted against max too.
+// total and instructions: the model wraps the prompt in its own instructions, which use
+// some of its total. max is what they leave.
 //
 // `names` are keys of TEXT_ENCODERS that share a tokenizer: one, or a list when they
 // are used together, or { version: key } when each version of the model has its own.
@@ -181,8 +182,13 @@ const t5 = (length, pipeline) =>
 	});
 const plain = (names, max, pipeline) =>
 	encoder(names, { max, source: `diffusers ${pipeline}` });
-const chat = (names, max, pipeline) =>
-	encoder(names, { max, template: true, source: `diffusers ${pipeline}` });
+const chat = (names, total, instructions, source) =>
+	encoder(names, {
+		max: total - instructions,
+		total,
+		instructions,
+		source: source.includes(" ") ? source : `diffusers ${source}`,
+	});
 const image = (name, ...encoders) => ({
 	name,
 	repo: MODEL_REPOS[name],
@@ -243,40 +249,43 @@ export const MODELS = [
 	image("FLUX.1", clipCut("clip-l"), t5(512, "flux/pipeline_flux.py")),
 	image(
 		"FLUX.2 dev",
-		chat("mistral-small-24b", 512, "flux2/pipeline_flux2.py"),
+		chat("mistral-small-24b", 512, 32, "flux2/pipeline_flux2.py"),
 	),
 	image(
 		"FLUX.2 Klein",
 		chat(
 			{ "4B": "qwen3-4b", "9B": "qwen3-8b" },
 			512,
+			3,
 			"flux2/pipeline_flux2_klein.py",
 		),
 	),
 	image(
 		"FLUX.3 Klein",
-		encoder("qwen3-vl-4b", {
-			max: 4096,
-			template: true,
-			source: "github.com/black-forest-labs/flux-3-image-klein text_encoder.py",
-		}),
+		chat(
+			"qwen3-vl-4b",
+			4096,
+			3,
+			"github.com/black-forest-labs/flux-3-image-klein text_encoder.py",
+		),
 	),
-	image("Krea 2", plain("qwen3-vl-4b", 512, "krea2/pipeline_krea2.py")),
+	image("Krea 2", plain("qwen3-vl-4b", 507, "krea2/pipeline_krea2.py")),
 	image(
 		"Ideogram 4",
-		chat("qwen3-vl-8b", 2048, "ideogram4/pipeline_ideogram4.py"),
+		chat("qwen3-vl-8b", 2048, 8, "ideogram4/pipeline_ideogram4.py"),
 	),
 	image(
 		"Ideogram 4.6",
-		chat("qwen3-vl-8b", 2048, "ideogram4/pipeline_ideogram4.py"),
+		chat("qwen3-vl-8b", 2048, 8, "ideogram4/pipeline_ideogram4.py"),
 	),
 	image(
 		"MOSS Image",
-		encoder("qwen3.5-9b", {
-			max: 4096,
-			template: true,
-			source: "OpenMOSS-Team/MOSS-Image-SFT pipeline_moss_image.py",
-		}),
+		chat(
+			"qwen3.5-9b",
+			4096,
+			3,
+			"OpenMOSS-Team/MOSS-Image-SFT pipeline_moss_image.py",
+		),
 	),
 	image(
 		"MiniMax H3 Image",
@@ -293,23 +302,23 @@ export const MODELS = [
 		"Qwen-Image 2.1",
 		plain("qwen3-vl-8b", null, "qwenimage21/pipeline_qwenimage21.py"),
 	),
-	image("Z-Image", chat("qwen3-4b", 512, "z_image/pipeline_z_image.py")),
+	image("Z-Image", chat("qwen3-4b", 512, 3, "z_image/pipeline_z_image.py")),
 	image(
 		"FIBO 2",
-		chat("qwen3-vl-4b", 4096, "bria_fibo2/pipeline_bria_fibo2.py"),
+		chat("qwen3-vl-4b", 4096, 3, "bria_fibo2/pipeline_bria_fibo2.py"),
 	),
 	image("Chroma", t5(512, "chroma/pipeline_chroma.py")),
 	image(
 		"HiDream I1",
 		clipCut(["clip-l", "clip-g"]),
 		t5(128, "hidream_image/pipeline_hidream_image.py"),
-		chat("llama3.1-8b", 128, "hidream_image/pipeline_hidream_image.py"),
+		plain("llama3.1-8b", 127, "hidream_image/pipeline_hidream_image.py"),
 	),
 	image(
 		"Lumina Image 2",
-		chat("gemma2-2b", 256, "lumina2/pipeline_lumina2.py"),
+		chat("gemma2-2b", 256, 31, "lumina2/pipeline_lumina2.py"),
 	),
-	image("Sana", chat("gemma2-2b-it", 300, "sana/pipeline_sana.py")),
+	image("Sana", plain("gemma2-2b-it", 299, "sana/pipeline_sana.py")),
 	image(
 		"AuraFlow",
 		plain("pile-t5-xl", 255, "aura_flow/pipeline_aura_flow.py"),

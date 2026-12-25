@@ -46,6 +46,9 @@ jobs:
       - name: Run install
         run: yarn install
 
+      - name: Test
+        run: yarn test && cargo test --locked
+
       - name: Run build
         run: yarn build
 

@@ -103,7 +103,11 @@ end tokens, or wraps the prompt in a template, because that decides which helper
 | `clipCut(encoders)` | CLIP, and longer prompts are cut off |
 | `t5(length, pipeline)` | T5. Pass the full length; it subtracts the end token |
 | `plain(encoders, max, pipeline)` | The limit covers only the prompt. Subtract any start or end tokens yourself |
-| `chat(encoders, max, pipeline)` | The model's own instructions count against the limit too |
+| `chat(encoders, total, instructions, pipeline)` | The model's own instructions count against the limit too. `instructions` is how many tokens they take |
+
+To count the instructions, put the text that comes before the prompt through the tokenizer,
+including any start token. Leave out what comes after the prompt: a model that cuts from the end
+drops that first. If the model refuses long prompts instead of cutting them, count both.
 
 If the model never cuts a prompt off, use `null` for `max`, as Qwen-Image 2.1 does.
 
@@ -114,7 +118,7 @@ If the model never cuts a prompt off, use `null` for `max`, as Qwen-Image 2.1 do
 Add one line anywhere in `MODELS`, using `image` or `video`. The page sorts them by name:
 
 ```js
-image("Krea 2", plain("qwen3-vl-4b", 512, "krea2/pipeline_krea2.py")),
+image("Krea 2", plain("qwen3-vl-4b", 507, "krea2/pipeline_krea2.py")),
 ```
 
 Then add its page to `MODEL_REPOS`, under exactly the same name:

@@ -69,6 +69,26 @@ test("times out 10 s after 'working', and restarts the worker", () => {
 	expect(workers[1].sent.at(-1)).toMatchObject({ prompt: "b" });
 });
 
+test("a slow device gets 60 s to load a file", () => {
+	client.request([clip], "a");
+	const [w] = workers;
+	w.reply(w.sent[0], { type: "working", loading: true });
+	vi.advanceTimersByTime(59_999);
+	expect(w.terminated).toBe(0);
+	vi.advanceTimersByTime(1);
+	expect(w.terminated).toBe(1);
+	expect(states("clip").at(-1).status).toBe("error");
+});
+
+test("after loading, splitting a prompt still gets 10 s", () => {
+	client.request([clip], "a");
+	const [w] = workers;
+	w.reply(w.sent[0], { type: "working", loading: true });
+	w.reply(w.sent[0], { type: "working" });
+	vi.advanceTimersByTime(10_000);
+	expect(w.terminated).toBe(1);
+});
+
 test("download time doesn't count", () => {
 	client.request([clip], "a");
 	const [w] = workers;

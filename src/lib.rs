@@ -1,3 +1,5 @@
+mod load;
+
 use tokenizers::{DecodeOptions, EncodeOptions, Tokenizer};
 use wasm_bindgen::prelude::*;
 
@@ -23,19 +25,29 @@ fn encode(
 
 #[wasm_bindgen]
 pub struct SDTokenizer {
-    tokenizer: Tokenizer,
+    loaded: load::Loaded,
 }
 
 #[wasm_bindgen]
 impl SDTokenizer {
     #[wasm_bindgen(constructor)]
-    pub fn from_buffer(json: &[u8]) -> Result<SDTokenizer, JsError> {
-        let tokenizer = tokenizers::from_bytes(json).map_err(to_js_error)?;
-        Ok(SDTokenizer { tokenizer })
+    pub fn from_buffer(json: Vec<u8>) -> Result<SDTokenizer, JsError> {
+        let loaded = load::from_bytes(json).map_err(to_js_error)?;
+        Ok(SDTokenizer { loaded })
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn byte_level(&self) -> bool {
+        self.loaded.byte_level
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn continuing_prefix(&self) -> Option<String> {
+        self.loaded.continuing_prefix.clone()
     }
 
     pub fn encode(&self, text: &str, add_special_tokens: bool) -> Result<EncodingWasm, JsError> {
-        encode(&self.tokenizer, text, add_special_tokens).map_err(to_js_error)
+        encode(&self.loaded.tokenizer, text, add_special_tokens).map_err(to_js_error)
     }
 }
 
@@ -60,7 +72,7 @@ impl EncodingWasm {
 
 #[cfg(test)]
 mod tests {
-    use super::encode;
+    use super::{encode, load};
 
     const JSON: &str = r#"{
         "version": "1.0",
@@ -80,17 +92,17 @@ mod tests {
 
     #[test]
     fn loads_a_tokenizer_file() {
-        assert!(tokenizers::from_bytes(JSON.as_bytes()).is_ok());
+        assert!(load::from_bytes(JSON.into()).is_ok());
     }
 
     #[test]
     fn rejects_a_file_that_is_not_a_tokenizer() {
-        assert!(tokenizers::from_bytes(b"nope").is_err());
+        assert!(load::from_bytes(b"nope".into()).is_err());
     }
 
     #[test]
     fn ids_and_tokens_match_and_ignore_truncation_in_the_file() {
-        let tokenizer = tokenizers::from_bytes(JSON.as_bytes()).unwrap();
+        let tokenizer = load::from_bytes(JSON.into()).unwrap().tokenizer;
         let encoding = encode(&tokenizer, "hello world there", false).unwrap();
         assert_eq!(encoding.ids, [1, 2, 0]);
         assert_eq!(encoding.tokens, ["hello", "world", "[UNK]"]);

@@ -53,6 +53,16 @@ test("a blank prompt has no tokens and no error", async ({ page }) => {
 	await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("says how many tokens the model's own instructions use", async ({ page }) => {
+	await page.goto("/");
+	await model(page, "Z-Image").click();
+	await prompt(page).fill("a dog");
+	await expect(results(page)).toContainText("2 of 509 tokens");
+	await expect(results(page)).toContainText(
+		"Z-Image takes 512 tokens. Its own instructions use 3 of them, which leaves 509 for the prompt.",
+	);
+});
+
 test("Stable Diffusion XL continues in a new chunk", async ({ page }) => {
 	await page.goto("/");
 	await model(page, "Stable Diffusion XL").click();
@@ -242,7 +252,7 @@ test("the notes list every model with its text encoders and limit", async ({ pag
 	await expect(table.getByRole("row", { name: "Stable Diffusion XL" })).toContainText("per chunk");
 	await expect(table.getByRole("row", { name: "FLUX.2 Klein" })).toContainText("Qwen3-4B (4B)Qwen3-8B (9B)");
 	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("Qwen3-VL-4B");
-	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("4096");
+	await expect(table.getByRole("row", { name: "FLUX.3 Klein" })).toContainText("4093");
 	await expect(table.getByRole("row", { name: "Qwen-Image 2.1" })).toContainText("no set limit");
 });
 

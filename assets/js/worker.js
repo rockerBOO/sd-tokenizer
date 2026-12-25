@@ -2,14 +2,16 @@ import init, { SDTokenizer } from "../../pkg/sd_tokenizer.js";
 import { alignTokens } from "./align";
 import { TokenizerCache } from "./cache";
 import { downloadTokenizer } from "./download";
+import { Loaded } from "./loaded";
 import { tokenizerUrl } from "./repo";
 
-const KEEP_ADDED = 3;
+// Added repos don't say how large they are before they load.
+const UNKNOWN_MB = 20;
 
 const cache = new TokenizerCache();
-// key -> { added, waiting: Set<post>, promise }. Requests for a tokenizer that is
-// already on its way join the same download.
-const loading = new Map();
+// Entries are { waiting: Set<post>, promise }. Requests for a tokenizer that is already
+// on its way join the same download.
+const loaded = new Loaded();
 let wasm;
 
 function startWasm() {
@@ -20,7 +22,7 @@ function startWasm() {
 	return wasm;
 }
 
-async function load({ key, repo, revision, path, added }, tell) {
+async function load({ repo, revision, path, added }, tell) {
 	const url = tokenizerUrl({ repo, revision, path });
 	const cached = await cache.get(url);
 	const bytes =
@@ -34,7 +36,9 @@ async function load({ key, repo, revision, path, added }, tell) {
 		throw new Error("This tokenizer couldn’t be loaded.", { cause });
 	}
 
-	tell({ type: "working" });
+	// Built-in files are known to work, so keep them even if this device is slow to load them.
+	if (!cached && !added) await cache.put(url, bytes, { added: false });
+	tell({ type: "working", loading: true });
 	let tokenizer;
 	try {
 		tokenizer = new SDTokenizer(bytes);
@@ -42,43 +46,25 @@ async function load({ key, repo, revision, path, added }, tell) {
 		if (cause instanceof WebAssembly.RuntimeError) throw cause;
 		throw new Error("This tokenizer couldn’t be loaded.", { cause });
 	}
-	const json = new TextDecoder().decode(bytes);
-	const byteLevel = /"type":\s*"ByteLevel"/.test(json);
-	const continuing = /"continuing_subword_prefix":\s*"([^"\\]+)"/.exec(
-		json,
-	)?.[1];
-	// Only files that work are kept.
-	if (!cached) cache.put(url, bytes, { added: Boolean(added) });
-	if (added) forgetOldAdded(key);
-	return { tokenizer, byteLevel, continuing };
-}
-
-/** Added repos can be large, so only the latest few stay in memory. */
-function forgetOldAdded(current) {
-	const added = [...loading].filter(
-		([key, entry]) => entry.added && key !== current,
-	);
-	for (const [key, entry] of added.slice(
-		0,
-		Math.max(0, added.length - KEEP_ADDED + 1),
-	)) {
-		loading.delete(key);
-		entry.promise.then(({ tokenizer }) => tokenizer.free()).catch(() => {});
-	}
+	// Added files are only kept once they work.
+	if (!cached && added) cache.put(url, bytes, { added: true });
+	return {
+		tokenizer,
+		byteLevel: tokenizer.byte_level,
+		continuing: tokenizer.continuing_prefix,
+	};
 }
 
 function getTokenizer(spec, post) {
-	let entry = loading.get(spec.key);
+	let entry = loaded.use(spec.key);
 	if (!entry) {
 		const waiting = new Set();
 		const tell = (body) => {
 			for (const send of waiting) send(body);
 		};
-		entry = { added: spec.added, waiting, promise: load(spec, tell) };
-		entry.promise.catch(() => {
-			if (loading.get(spec.key) === entry) loading.delete(spec.key);
-		});
-		loading.set(spec.key, entry);
+		entry = { waiting, promise: load(spec, tell) };
+		entry.promise.catch(() => loaded.remove(spec.key, entry));
+		loaded.add(spec.key, spec.mb ?? UNKNOWN_MB, entry);
 	}
 	entry.waiting.add(post);
 	return entry.promise.finally(() => entry.waiting.delete(post));
@@ -112,9 +98,9 @@ self.onmessage = async ({ data: { requestId, tokenizer: spec, prompt } }) => {
 	const post = (body) =>
 		self.postMessage({ requestId, key: spec.key, ...body });
 	try {
-		const loaded = await getTokenizer(spec, post);
+		const ready = await getTokenizer(spec, post);
 		post({ type: "working" });
-		post({ type: "result", ...tokenize(loaded, prompt) });
+		post({ type: "result", ...tokenize(ready, prompt) });
 	} catch (error) {
 		// WASM can't be used after a crash, so let the page replace this worker.
 		if (error instanceof WebAssembly.RuntimeError)
