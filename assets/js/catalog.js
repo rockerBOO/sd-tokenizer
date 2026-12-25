@@ -1,7 +1,8 @@
 // Tokenizers are pinned to a commit so a later change to a repo can't alter them.
 // Several models share one, because their text encoders use the same vocabulary.
 // Krea 2, Ideogram and FLUX.2 dev need a login to download, so they use a public
-// tokenizer from the same family.
+// copy. FLUX.2 dev's is the same file. Krea 2 and Ideogram 4 give the same tokens,
+// except for literal <think> and <tool_response> tags. Ideogram 4.6 is unchecked.
 export const TOKENIZERS = {
 	clip: {
 		name: "CLIP",
